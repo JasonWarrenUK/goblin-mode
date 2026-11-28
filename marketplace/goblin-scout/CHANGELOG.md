@@ -5,6 +5,12 @@ All notable changes to this project are documented here, newest first.
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-11-28
+
+### Fixed
+
+- The chart's milestone pills are readable: the Next Waypoints and milestone dependency chips drew dark text on a dark ground, and gate dependency chips drew lime on lime in dark mode.
+
 ## [3.0.0] - 2026-11-19
 
 ### Breaking
@@ -213,7 +219,9 @@ The plugin's API is declared stable: `stats --json`, `graph --mermaid`, the rend
 - The dashboard's Overview grid no longer collapses a tiered phase's milestones into a single narrow column.
 - Three skills are synced to the conventions reference.
 
-[Unreleased]: https://github.com/JasonWarrenUK/goblin-mode/compare/roadmap-v2.10.0...HEAD
+[Unreleased]: https://github.com/JasonWarrenUK/goblin-mode/compare/goblin-scout-v3.0.1...HEAD
+[3.0.1]: https://github.com/JasonWarrenUK/goblin-mode/compare/goblin-scout-v3.0.0...goblin-scout-v3.0.1
+[3.0.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/roadmap-v2.10.0...goblin-scout-v3.0.0
 [2.10.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/roadmap-v2.9.0...roadmap-v2.10.0
 [2.9.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/roadmap-v2.8.0...roadmap-v2.9.0
 [2.8.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/roadmap-v2.7.0...roadmap-v2.8.0
