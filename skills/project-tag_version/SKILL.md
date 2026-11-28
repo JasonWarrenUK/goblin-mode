@@ -35,7 +35,7 @@ Script exit codes: **3** = nothing to release (no version-bumping commits since 
 
 ## Mid-branch: report, never tag
 
-When a branch accumulates significant work, it's worth *saying* what's pending, as information, not an offer to tag. Detect the level by comparing `svu current` with `svu next`:
+When a branch accumulates significant work, it's worth *saying* what's pending, as information, not an offer to tag. Detect the level by comparing `svu current` with the tag `safe-version-next.sh` prints, never bare `svu next`: in a 0.x series bare svu reports a breaking change as 1.0.0, which no merge will tag.
 
 - Different major segment → major pending
 - Same major, different minor → minor pending
@@ -47,6 +47,6 @@ Phrase it as a statement about the future merge:
 ⬆️ minor bump pending: this branch will tag v1.3.0 when it merges to main.
 ```
 
-On a **stacked child branch** (its PR's base is another branch, not main), `svu next` counts the unmerged parent layers' commits too: report the pending bump as belonging to the stack as a whole ("this stack will tag..."), never to this layer alone.
+On a **stacked child branch** (its PR's base is another branch, not main), the next tag counts the unmerged parent layers' commits too: report the pending bump as belonging to the stack as a whole ("this stack will tag..."), never to this layer alone.
 
 Nothing mid-branch ever creates a tag. The tag happens once, on main, after the merge (`pr-land` runs this exact sequence as its Step 3).

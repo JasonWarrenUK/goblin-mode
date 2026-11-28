@@ -41,10 +41,12 @@ console_logs=$(print "$added" | grep -cE 'console\.(log|debug)' || true)
 # Test-file presence in the diff
 test_files=$(git diff --name-only "$merge_base..HEAD" | grep -cE '\.(test|spec)\.[jt]sx?$|_test\.(go|py)$|test_.*\.py$' || true)
 
-# svu bump level, when svu is installed
+# svu bump level, when svu is installed. The next tag comes from safe-version-next.sh, the same
+# guard every tag goes through, so a 0.x series never reports 1.0.0: crossing into 1.x is a human
+# decision. Nothing to release (exit 3) or a policy omission (exit 4) reports an empty next.
 if command -v svu >/dev/null 2>&1; then
 	current=$(svu current 2>/dev/null || print "")
-	next=$(svu next 2>/dev/null || print "")
+	next=$("${0:A:h}/safe-version-next.sh" 2>/dev/null || print "")
 else
 	current="" next=""
 fi
