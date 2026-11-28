@@ -366,7 +366,7 @@ details.statusgroup[open] > summary .arrow { transform: rotate(90deg); }
 .chip {
 	font-family: var(--font-mono); font-size: 0.7rem;
 	background: var(--chip-bg, var(--rule)); color: var(--chip-fg, var(--muted));
-	border: 1px solid var(--chip-fg, var(--rule)); border-radius: 999px; padding: 0.05rem 0.5rem;
+	border: 1px solid var(--chip-line, var(--chip-fg, var(--rule))); border-radius: 999px; padding: 0.05rem 0.5rem;
 	white-space: nowrap;
 }
 .deps { display: inline-flex; flex-wrap: wrap; gap: 0.3rem; margin-left: auto; }
@@ -642,7 +642,7 @@ const depChip = id => {
 	if (!k) return `<span class="chip">${esc(id)}</span>`;
 	const varName = k.kind === "task" ? STATE_VAR[k.display ?? k.status] ?? "todo"
 		: k.kind === "milestone" ? "milestone" : "gate";
-	return `<span class="chip" style="--chip-fg:var(--color-${varName});--chip-bg:var(--color-${varName}-bg)">${esc(id)}</span>`;
+	return `<span class="chip" style="--chip-fg:var(--color-${varName}-text);--chip-bg:var(--color-${varName}-bg);--chip-line:var(--color-${varName})">${esc(id)}</span>`;
 };
 
 /* Section 1: Overview. Title Case throughout the headline bar; the
@@ -863,7 +863,7 @@ wrap.addEventListener("pointerup", () => { drag = null; });
 const candidateLi = (c, showDev = false) => `
 	<li>
 		<span class="pills">
-			<span class="chip" style="--chip-fg:var(--color-milestone);--chip-bg:var(--color-milestone-bg)">${esc(c.milestone)}: ${esc(c.milestoneName)}</span>
+			<span class="chip" style="--chip-fg:var(--color-milestone-text);--chip-bg:var(--color-milestone-bg);--chip-line:var(--color-milestone)">${esc(c.milestone)}: ${esc(c.milestoneName)}</span>
 			<span class="tid">${esc(c.id)}</span>${showDev ? devChip(c.assignee) : ""}
 			${c.isMilestoneSink ? `<span class="signal">completes milestone</span>` : ""}
 		</span>
