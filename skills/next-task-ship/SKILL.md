@@ -79,7 +79,7 @@ Every commit passes through the global `commit-msg` hook (British spelling, no e
 
 The review in Step 7 happens after the PR exists, in the same context that wrote the code. Get one adversarial read first, from a reader with no stake in the diff:
 
-1. Dispatch one subagent (the `Agent` tool, session model, no override). Its prompt carries only the branch name, the base and the task's description from `roadbook.json`; none of this session's reasoning. It reads `~/.claude/skills/branch-qa_review/SKILL.md` and follows it against this branch (`branch-qa_review` is a command skill, so it is read by path rather than invoked). Tell it to report findings and the verdict and to edit and push nothing.
+1. Dispatch one subagent (the `Agent` tool with `model` set to this session's own model alias, `opus` or `fable`, since the default subagent model is Sonnet). Its prompt carries only the branch name, the base and the task's description from `roadbook.json`; none of this session's reasoning. It reads `~/.claude/skills/branch-qa_review/SKILL.md` and follows it against this branch (`branch-qa_review` is a command skill, so it is read by path rather than invoked). Tell it to report findings and the verdict and to edit and push nothing.
 2. Verify each 🔴, 🟠 or 🟡 yourself against the code before acting (a subagent can be wrong); fix the ones that hold, each with a failing regression test written first, in follow-up commits.
 3. Re-run the gate (Step 5's push gate, or Step 3.4 without one) and dispatch again. Two rounds at most; a finding still open after the second goes into the PR description under Verification's **Not checked**, with the reason.
 4. A `Blocked` verdict stops the run (Step 8).
