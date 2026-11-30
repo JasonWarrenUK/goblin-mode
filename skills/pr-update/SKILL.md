@@ -38,7 +38,9 @@ From the dump, understand what changed and why. Group related commits into coher
 
 ### 3. Produce the updated PR body
 
-Take the existing body (in the dump) and update it:
+Read `~/.claude/library/references/project-pr-rules.md` and follow it, then take the existing body (in the dump) and update it:
+
+- Keep every line the project's PR rules require, verbatim. Where the body is missing one, add it and say so in step 5.
 
 - **Do not rewrite from scratch.** Preserve existing content unless it is now inaccurate.
 - The body structure follows `~/.claude/library/templates/pr-description.md` (the same template `pr-create` fills); keep updates within that structure rather than adding new top-level sections.

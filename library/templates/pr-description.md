@@ -25,7 +25,7 @@
 
 ## Overview
 
-{{ overview: what the PR does and why, in plain language a non-dev can follow; 2-4 sentences, or a lead-in line and at most 5 bullets when the PR holds several distinct units of work; no code identifiers, file paths, figures or test results (those belong in Changes and Verification); a stacked PR opens with its parent line; when issue numbers were supplied, end with GitHub issue-closing syntax (e.g. "Closes #12, closes #34") }}
+{{ overview: what the PR does and why, in plain language a non-dev can follow; 2-4 sentences, or a lead-in line and at most 5 bullets when the PR holds several distinct units of work; no code identifiers, file paths, figures or test results (those belong in Changes and Verification); a stacked PR opens with its parent line; when issue numbers were supplied, end with GitHub issue-closing syntax (e.g. "Closes #12, closes #34"); end with any line the project's PR rules require, unless they place it elsewhere }}
 
 ---
 
