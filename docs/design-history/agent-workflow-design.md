@@ -3,19 +3,22 @@
 # Agent & Workflow Design Analysis
 
 > [!NOTE]
-> **Design history, not a live plan.** All six agents proposed below (`session-orchestrator`, `task-sync`, `ship-checker`, `test-gap-scanner`, `scope-guard`, `session-closer`) have since shipped — see [Agents](../reference/agents.md) for their current state. This document is kept as provenance: it explains *why* each agent exists, which the reference page doesn't restate. Skill names below use the naming scheme current when this was written and don't match today's — see the mapping table just below before reading further.
+> **Design history, not a live plan.** All six agents proposed below (`session-orchestrator`, `task-sync`, `ship-checker`, `test-gap-scanner`, `scope-guard`, `session-closer`) have since shipped; see [Agents](../reference/agents.md) for their current state. This document is kept as provenance: it explains *why* each agent exists, which the reference page doesn't restate. Skill, agent and mod names below are the ones in use when this was written. The table maps each to its name on 2026-11-30; read it before going further.
 >
 > | Then | Now |
 > |---|---|
-> | `/suggest:task` | `/task-suggest` |
-> | `/linear:tackle` | *(never migrated — the staged `linear-skills/` holding area was removed when this config went tracker-agnostic; see [Task Trackers](../reference/task-trackers/README.md))* |
-> | `/git:commit` | `/git-commit-one` / `/git-commit-batch` |
-> | `/git:assess-branch` | `/git-branch-review` |
+> | `/suggest:task` | `goblin-scout:suggest-waypoint` |
+> | `roadmap-maintainer` agent, the roadmap plugin | The `goblin-scout` plugin and its skills (`tend-roadbook`, `review-roadbook`, `add-waypoints`); the roadmap it kept is now a roadbook |
+> | `/linear:tackle` | *(never migrated: the staged `linear-skills/` holding area was removed when this config went tracker-agnostic; see [Task Trackers](../reference/task-trackers/README.md))* |
+> | `/git:commit` | `/commit-one` / `/commit-batch` |
+> | `/git:assess-branch` | `/branch-qa_review` |
 > | `/git:pr` | `/pr-create` |
-> | `/linear:hoover` | *(never migrated — see above)* |
-> | `/linear:crit-path-to` | *(never migrated — see above)* |
-> | `scope-coach` skill | `role-viewpoint-scope_coach` |
-> | `testing-obsessive` skill | `role-expert-testing_obsessive` |
+> | `/linear:hoover` | *(never migrated; see above)* |
+> | `/linear:crit-path-to` | *(never migrated; see above)* |
+> | `scope-coach` skill | `clod-lens-scope` |
+> | `testing-obsessive` skill | `clod-role-testing_obsessive` |
+>
+> The other mods in the goblin-mode suite were renamed too, though none is named below: `goblin-chrome` is `goblin-jester`, `goblin-util` is `goblin-seneschal`, `mission-control` is `goblin-warband` and Midden is `goblin-archivist`.
 
 Analysis of the workflows this repo encodes, and proposals for agents and subagents that would benefit a developer using this setup.
 
