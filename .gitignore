@@ -23,6 +23,7 @@ docs/artefacts/
 hooks/post-commit
 
 !/output-styles/
+!/rules/
 !/skills/
 skills/synced/
 !/library/
