@@ -13,7 +13,7 @@ allowed-tools: ["Read", "Glob", "Grep", "Write", "Bash(open:*)", "Bash(mkdir:*)"
 argument-hint: "[label for in-hand findings | path to a findings JSON]"
 ---
 
-Render verified findings as a self-contained, actionable HTML page: grouped by delivery status, ranked by severity, each verified before it ships. Uses the visual-explainer plugin's rendering patterns.
+Render verified findings as a self-contained, actionable HTML page: grouped by delivery status, ranked by severity, each verified before it ships.
 
 The output is the audit artefact this skill was distilled from: a masthead + KPI row, findings grouped into collapsible **To do / In progress / Done** sections, severity shown on both a chip and the colour of each finding number, a severity/type filter bar and a refuted section that keeps the audit falsifiable.
 
@@ -67,21 +67,14 @@ Write the dataset to `{project_root}/docs/artefacts/audit-{slug}.json` so the re
 }
 ```
 
-## Step 3: Load visual-explainer references
+## Step 3: Load the design references
 
-Resolve the installed path with Glob:
-
-```text
-~/.claude/plugins/cache/visual-explainer-marketplace/visual-explainer/*/
-```
-
-Read `references/css-patterns.md` (depth tiers, collapsible pattern, overflow protection) and `references/libraries.md` (font pairings, palette guidance) before writing any HTML.
+Read `~/.claude/library/references/artefact-conventions.md` in full before writing any HTML. It supplies the theming contract, the typography pairing structure, the collapsibility rules and the overflow hygiene that Steps 4 to 6 build on. If the session has the built-in `artifact-design` skill, load it too for layout and type fundamentals; where the two disagree, the conventions reference and this skill win.
 
 ## Step 4: Aesthetic and palette
 
-Read `~/.claude/library/references/artefact-conventions.md` first: this
-skill's palette and theming route through the shared conventions now, not a
-standalone hex system. What stays specific to this skill (a deliberate
+This skill's palette and theming route through the shared conventions read
+in Step 3, with no standalone hex system. What stays specific to this skill (a deliberate
 per-artefact choice, not a divergence from the shared rules):
 
 - **Blueprint / editorial mood.** Near-black blueprint grid (`linear-gradient`
