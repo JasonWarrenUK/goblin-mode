@@ -174,7 +174,7 @@ Domain modelling often reveals complexity. Scope coach responds: "Good, now whic
 ### With implementation-planner
 Implementation plans can grow unbounded. Scope coach forces: "Which steps produce a shippable unit?"
 
-### With clod-lens-ethics
+### With design-reviewer's ethics check
 Ethics is a constraint, not a scope-expansion tool. Scope coach ensures ethical requirements are met for what's being built, not used as a reason to build more.
 
 ---
