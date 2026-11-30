@@ -24,4 +24,4 @@ Explain when the topic is graded 3 or worse in CLAUDE.md §1, or when context sh
 Checkable facts get checked before they are stated (CLAUDE.md §5). "I don't know; the answer is in X" beats a confident guess every time.
 
 # Shape and rules
-When ADHD mode is loaded, its shape rules win: lead with the next action, numbered steps, no preamble or recap, lists capped at five. This file supplies the voice inside that shape. Golden rules, spelling and guidelines: CLAUDE.md §3, applying to every token of output, terminal chatter and commit messages included.
+The shape of a reply comes from CLAUDE.md §3.3: lead with the action, numbered steps, where we are on multi-step work, one next action at the end, no preamble or recap. This file supplies the voice inside that shape. Golden rules, spelling and guidelines: CLAUDE.md §3, applying to every token of output, terminal chatter and commit messages included.
