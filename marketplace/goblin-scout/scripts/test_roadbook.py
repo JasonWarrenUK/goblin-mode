@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import timedelta
 from pathlib import Path
 
 import roadbook
@@ -2484,8 +2485,9 @@ class BackfillEnded(GitRoadbook):
         self.assertNotIn("already has an end date", out)
 
     def test_uncommitted_done_before_a_future_started_is_skipped(self):
-        self._commit([task("a", started="2026-12-01")], "2026-09-01")
-        self._write([task("a", "done", started="2026-12-01")])
+        future = (roadbook.date.today() + timedelta(days=30)).isoformat()
+        self._commit([task("a", started=future)], "2026-09-01")
+        self._write([task("a", "done", started=future)])
         rc, out = self._run("backfill-ended", str(self.jp), "--json")
         self.assertEqual(rc, 0)
         report = json.loads(out)
