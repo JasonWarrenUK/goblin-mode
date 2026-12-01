@@ -17,11 +17,13 @@ prevent.
 A skill set to "off" under skillOverrides in settings.json is hidden from
 Claude and the / menu, so it is left out of the three tables and their
 counts and listed under "Switched Off". settings.json is local and
-untracked: a clone without one lists every skill as active.
+untracked: a clone without one lists every skill as active, so --check
+passes only where skillOverrides match the machine that last wrote the index.
 
 usage: gen-skills-index.py [--check]
 	--check   exit 1 if skills/README.md or README.md would change, without
-	          writing either (for CI / pre-commit use)
+	          writing either (for a local pre-commit hook; CI has no
+	          settings.json)
 """
 import json
 import sys

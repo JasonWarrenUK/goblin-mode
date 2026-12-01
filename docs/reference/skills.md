@@ -77,7 +77,7 @@ Every skill's frontmatter carries both a `description` (what it does) and a `whe
 python3 ~/.claude/library/scripts/gen-skills-index.py
 ```
 
-Add `--check` to verify the index is current without writing (exits 1 if stale: useful in a pre-commit hook or CI). It reads every `SKILL.md`'s frontmatter, classifies each into command / model-invocable / role by its invocation flags, and rebuilds all three tables, so descriptions, models and counts can't silently drift.
+Add `--check` to verify the index is current without writing (exits 1 if stale: useful in a local pre-commit hook). The result depends on the untracked `settings.json`, so it passes only where `skillOverrides` match those of the machine that last wrote the index; CI has no such file. It reads every `SKILL.md`'s frontmatter, classifies each into command / model-invocable / role by its invocation flags, and rebuilds all three tables, so descriptions, models and counts can't silently drift.
 
 It also reads `skillOverrides` from `settings.json`. A skill set to `off` leaves the three tables and their counts and is listed under "Switched Off"; a clone with no `settings.json` lists every skill as active. The root README's counts table comes from the same run, with rows for switched-off skills and for [rules](rules.md) when there are any.
 
