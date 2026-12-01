@@ -20,6 +20,8 @@ Three jobs: put this session into a new worktree on the right branch, move it in
 
 **The session moves with `EnterWorktree`, never `cd`.** A `cd` changes only the shell. The session's working directory, CLAUDE.md, memory and plan files stay pointed at the old checkout, so every later edit and commit silently targets the wrong tree. Every move into a worktree in this skill is an `EnterWorktree` call with `path`; every move out is `ExitWorktree`.
 
+**Reachable worktrees.** What `EnterWorktree` accepts depends on where the session is. On first entry from the main checkout, any path in `git worktree list` works, sibling directories included. Once the session is in a worktree, only paths under `<main checkout>/.claude/worktrees/` work. "Reachable" below means this rule. Never move a worktree to make it reachable unless the user asks.
+
 ---
 
 ## Step 0: Parse the arguments
@@ -65,8 +67,8 @@ Existence checks for `new`, after `git fetch origin`: `git show-ref --verify --q
 
 1. `git fetch origin`, then run the Step 0 existence checks.
 2. **Where the branch already lives.** Read `git worktree list --porcelain`.
-   - Checked out in a worktree under `<main checkout>/.claude/worktrees/`: skip creation and hand over to `use` with that path, saying `/branch-worktree use <name>` does this directly.
-   - Checked out anywhere else (the main checkout, a sibling directory): stop. Git allows one checkout per branch, and `EnterWorktree` can only reach worktrees under `.claude/worktrees/` once the session is in a worktree. Name the path, and offer to switch that checkout to another branch first or to start a new branch from this one.
+   - Checked out in a reachable linked worktree: skip creation and hand over to `use` with that path, saying `/branch-worktree use <name>` does this directly.
+   - Checked out in the main checkout or an unreachable worktree: stop. Git allows one checkout per branch. Name the path, and offer to switch that checkout to another branch first or to start a new branch from this one.
    - **A layer of a stack lives in the stack's worktree.** For an existing branch, `~/.claude/library/scripts/stack-status.py <branch>`; when its verdict is `linked` and another layer of that stack (`github_stack.entries`) is checked out in a worktree under `.claude/worktrees/`, do not add a second one: hand over to `use` with that worktree and say that `gh stack checkout <pr#>` then `gh stack up`/`down` reach the layer inside it (one worktree per stack: `~/.claude/library/references/stacked-prs.md`, "Worktrees"). When no layer has a worktree yet, carry on and name the new worktree for the stack (`stack-<number>`) rather than the layer, since every layer will share it.
 3. **Choose the path.** `<main checkout>/.claude/worktrees/<name>`, where the main checkout is the parent of `git rev-parse --path-format=absolute --git-common-dir`, so the answer is the same from inside a worktree. If the directory exists already, stop: it either holds a different branch or is a leftover for `prune` to clear.
 4. **Check the directory is ignored:** `git check-ignore -q .claude/worktrees/<name>`. When it is not, say so and offer to append `.claude/worktrees/` to `.gitignore` (shared) or `.git/info/exclude` (local only); never edit either without approval.
@@ -86,11 +88,11 @@ Moves the session into a worktree that already exists. Creates no worktree and n
 
 1. Read `git worktree list --porcelain`. The main checkout is never a target.
 2. **Resolve `<target>`** (no target given: skip to step 3), first hit wins: a path equal to a worktree path (absolute, or relative to the current directory); a worktree directory name (the last path segment); a branch name (with or without `refs/heads/`). Several hits at one level: list them and ask with AskUserQuestion. No hit: stop with the Step 0 reason.
-3. **No target given:** AskUserQuestion over the worktrees under `<main checkout>/.claude/worktrees/`, each option showing name, branch and dirty or clean (`git -C <path> status --porcelain`). Leave out the worktree this session is standing in. None left: say so and point at `/branch-worktree new`.
+3. **No target given:** AskUserQuestion over the reachable linked worktrees, each option showing name, branch and dirty or clean (`git -C <path> status --porcelain`). Leave out the worktree this session is standing in. None left: say so and point at `/branch-worktree new`.
 4. **Stop and explain when:**
    - the target is the worktree this session is already in
    - the worktree is `prunable` (its directory is gone); point at `/branch-worktree prune`
-   - the worktree lives outside `<main checkout>/.claude/worktrees/`; the same `EnterWorktree` limit as `new` step 2, so name the path and stop
+   - the worktree is unreachable (outside `<main checkout>/.claude/worktrees/` while the session is already in a worktree); name the path and say a session started in the main checkout, or in that directory, can work there
 5. **Another live session:** `~/.claude/library/scripts/checkout-occupied.sh <path>` exiting 1 means another session is working there. Say so and ask before entering.
 6. **Move the session:** `EnterWorktree` with `path` set to the absolute worktree path, then confirm `pwd` and `git branch --show-current` exactly as `new` step 6 does.
 7. **Bootstrap** as `new` step 7 does, only when `ls -a <path>` shows no `node_modules`, `.venv` or `venv`.
