@@ -21,7 +21,7 @@ Always assume that creating tests for new features is in-scope *unless* context 
 
 - **File naming:** `module-name.test.ts` alongside source
 - **Fixtures pattern:** Test data in `tests/fixtures/<module>.ts` as named exports
-- **Import style:** `import * as fixtures from '../fixtures/<module>'`
+- **Import style:** a namespace import by a path relative to the test; a test at `src/lib/cart.test.ts` uses `import * as fixtures from '../../tests/fixtures/cart'`
 - Integration tests for critical paths preferred over exhaustive unit coverage
 
 ### 8.2. Versioning with `svu`
