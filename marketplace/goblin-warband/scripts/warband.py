@@ -950,14 +950,36 @@ def pr_states(ledger: Ledger, numbers: set[int]) -> dict[int, str]:
 
 
 PR_FACT_FIELDS = "state,reviewDecision,reviewRequests,latestReviews,reviews,mergedAt,baseRefName,headRefOid,headRefName,mergeable,isDraft,statusCheckRollup,title,author"
-_CHECK_PASSING = {"SUCCESS", "SKIPPED", "NEUTRAL"}
+_CHECK_PASSING = {"SUCCESS", "NEUTRAL"}
 _CHECK_RUNNING = {"QUEUED", "IN_PROGRESS", "PENDING", "WAITING", "REQUESTED", "EXPECTED"}
 
 
-def rollup_word(rollup) -> str:
-    """GitHub's check rollup as one word: bad when any check failed, wait when any still runs, else good."""
-    failed = running = 0
+def newest_runs(rollup) -> list[dict]:
+    """The rollup as one entry per check. The rollup holds every run made for the head commit, so skipped runs are dropped first (a skip tested nothing
+    and cannot clear a failure) and the newest of the rest stands for its check: workflow plus job name, or a status's context. An entry with no start
+    time is kept, and runs tied on start time are all kept. pr-land's pr-readiness.py applies the same rule."""
+    kept: list[dict] = []
+    newest: dict[tuple, list[dict]] = {}
     for check in rollup or []:
+        if not isinstance(check, dict) or str(check.get("conclusion") or "").upper() == "SKIPPED":
+            continue
+        started = str(check.get("startedAt") or "")
+        if not started or started.startswith("0001-01-01"):  # gh's zero time: the run has not started
+            kept.append(check)
+            continue
+        key = ("context", check["context"]) if "context" in check else ("run", check.get("workflowName"), check.get("name"))
+        current = newest.get(key)
+        if current is None or started > str(current[0]["startedAt"]):
+            newest[key] = [check]
+        elif started == str(current[0]["startedAt"]):
+            current.append(check)
+    return kept + [check for group in newest.values() for check in group]
+
+
+def rollup_word(rollup) -> str:
+    """GitHub's check rollup as one word, judged on newest_runs: bad when any check failed, wait when any still runs, else good."""
+    failed = running = 0
+    for check in newest_runs(rollup):
         state = str(check.get("conclusion") or check.get("state") or check.get("status") or "").upper()
         if state in _CHECK_PASSING:
             continue
@@ -2036,9 +2058,10 @@ def pr_snapshot(main: Path, number: int) -> dict | None:
         if isinstance(review, dict):
             reviews.append({"login": str((review.get("author") or {}).get("login") or "?"), "state": str(review.get("state") or ""), "at": review.get("submittedAt")})
     checks = {}
-    for entry in raw.get("statusCheckRollup") or []:
-        if isinstance(entry, dict):
-            checks[str(entry.get("name") or entry.get("context") or entry.get("workflowName") or "check")] = check_word(entry)
+    for entry in newest_runs(raw.get("statusCheckRollup")):
+        name, word = str(entry.get("name") or entry.get("context") or entry.get("workflowName") or "check"), check_word(entry)
+        # two checks can share a name (two workflows, or runs tied on start time): show the worst, a failure before a run in progress before a pass
+        checks[name] = max(checks.get(name, word), word, key=lambda w: 0 if w.upper() in _CHECK_PASSING else 1 if w.upper() in _CHECK_RUNNING else 2)
     # every page, one id per line: a single page stops at 30 and a busy PR would read a constant from then on
     code, out = sh(["gh", "api", "--paginate", f"repos/{gh_api_repo(main)}/pulls/{number}/comments", "--jq", ".[].id"], timeout=PR_LOOKUP_SECONDS * 2, cwd=main)
     review_comments = len(out.split()) if code == 0 else None

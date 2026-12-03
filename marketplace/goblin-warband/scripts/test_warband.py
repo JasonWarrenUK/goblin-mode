@@ -3444,6 +3444,43 @@ class PrRecords(unittest.TestCase):
         facts[279].update(review_decision="APPROVED", requested=[])
         self.assertEqual(self.who(279, facts, prs)["kind"], "hold")
 
+    def test_rollup_judges_each_check_by_its_newest_run_and_ignores_skips(self):
+        def run(result, at, workflow="CI"):
+            done = result != "IN_PROGRESS"
+            return {"name": "build", "workflowName": workflow, "startedAt": at, "status": "COMPLETED" if done else result, "conclusion": result if done else ""}
+        word = self.mc.rollup_word
+        self.assertEqual(word([run("CANCELLED", "1"), run("SUCCESS", "2")]), "good")
+        self.assertEqual(word([run("SUCCESS", "2"), run("FAILURE", "1")]), "good")
+        self.assertEqual(word([run("SUCCESS", "1"), run("FAILURE", "2")]), "bad")
+        self.assertEqual(word([run("SUCCESS", "1"), run("IN_PROGRESS", "2")]), "wait")
+        self.assertEqual(word([run("FAILURE", "1"), run("SKIPPED", "2")]), "bad")
+        self.assertEqual(word([run("FAILURE", "1"), run("SUCCESS", "2"), run("SKIPPED", "3")]), "good")
+        self.assertEqual(word([run("SKIPPED", "1")]), "good")
+        self.assertEqual(word([run("FAILURE", "1", "A"), run("SUCCESS", "2", "B")]), "bad", "two workflows are two checks")
+        self.assertEqual(word([run("FAILURE", "1"), run("SUCCESS", "1")]), "bad", "tied runs both count")
+        self.assertEqual(word([run("SUCCESS", "1"), run("IN_PROGRESS", "0001-01-01T00:00:00Z")]), "wait")
+        old = {"context": "ci", "state": "FAILURE", "startedAt": "1"}
+        self.assertEqual(word([old, {"context": "ci", "state": "SUCCESS", "startedAt": "2"}]), "good")
+
+    def test_snapshot_reads_the_newest_run_and_never_hides_a_failure(self):
+        def run(result, at, workflow="CI"):
+            return {"name": "build", "workflowName": workflow, "startedAt": at, "status": "COMPLETED", "conclusion": result}
+        def checks(*rollup):
+            raw = {"state": "OPEN", "statusCheckRollup": list(rollup)}
+            real = self.mc.sh
+            self.mc.sh = lambda cmd, **_: (0, json.dumps(raw)) if cmd[:3] == ["gh", "pr", "view"] else (0, "")
+            try:
+                return self.mc.pr_snapshot(Path("."), 1)["checks"]
+            finally:
+                self.mc.sh = real
+        self.assertEqual(checks(run("SUCCESS", "2"), run("CANCELLED", "1"), run("SKIPPED", "3")), {"build": "success"})
+        self.assertEqual(checks(run("FAILURE", "1"), run("SKIPPED", "2")), {"build": "failure"})
+        waiting = {"name": "build", "workflowName": "C", "startedAt": "3", "status": "IN_PROGRESS", "conclusion": ""}
+        for other in (run("SUCCESS", "2", "B"), waiting):
+            for pair in ((run("FAILURE", "1", "A"), other), (other, run("FAILURE", "1", "A"))):
+                self.assertEqual(checks(*pair), {"build": "failure"})
+        self.assertEqual(checks(waiting, run("SUCCESS", "2", "B")), {"build": "in_progress"})
+
     def test_migration_stamp_and_rollup_word(self):
         self.assertEqual(self.mc.lowest_migration(["supabase/migrations/20261115100000_x.sql", "20261101000000_y.sql", "README.md"]), "20261101000000")
         self.assertEqual(self.mc.rollup_word([{"conclusion": "SUCCESS"}, {"status": "IN_PROGRESS"}]), "wait")
