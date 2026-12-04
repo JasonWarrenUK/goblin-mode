@@ -29,7 +29,7 @@ argument-hint: "[focus of analysis (optional)]"
      - Read key source files to understand module structure and public API surface
      - Skim git log for recent activity and key decisions
   4. If $ARGUMENTS contains content, treat it as a focus area and weight the analysis accordingly.
-  5. Generate a visual HTML page following the visual-explainer workflow for the diagramming, and artefact-conventions for everything else (masthead, theming, collapse and the rail at six or more sections, sourced footer):
+  5. Generate a visual HTML page following artifact-diagramming for the diagram, and artefact-conventions for everything else (masthead, theming, collapse and the rail at six or more sections, sourced footer):
      - Architecture snapshot (Mermaid diagram of modules and their relationships)
      - Project identity: what it does, who uses it, what stage it's at
      - Mental model essentials: invariants, non-obvious coupling, naming conventions, gotchas

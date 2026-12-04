@@ -51,7 +51,8 @@ reference page for whoever maintains the code and a decision page for
 whoever decides whether to fund the fix. A page that seems to need two
 intents usually wants to be two pages; failing that, it takes the intent its
 first screen serves. Name the intent when announcing the artefact (the
-skill's Step 3), so a wrong guess costs one sentence to correct.
+skill's opening announcement), so a wrong guess costs one sentence to
+correct.
 
 Three switches sit outside the table because they cut across every intent:
 
@@ -429,6 +430,11 @@ no sidebar rail. A TOC is optional, and when present it is an inline
   something else, and is then styled distinctly from the content sections
   (a reader must never mistake the TOC chevron for a section's).
 
+The second and third rules above together are **granularity**: subgrouping
+by strand and the 200 to 400 word range. An intent that switches
+granularity off drops both and keeps whichever of collapse and the rail its
+row does not also switch off.
+
 **Why six.** Granularity is a layout property. It was derived by comparing
 pages Jason rated good against pages he rated bad, and the two groups
 separated cleanly on this and on nothing else, word count included. The
@@ -506,7 +512,8 @@ uncertainty gets a visual home instead of a verbal hedge. "Might possibly
 potentially" in running text is not this rule being followed; it's the rule
 being dodged.
 
-- **Sourced footer, always.** What files/queries/commits/dates the artefact
+- **Sourced footer** on every intent bar a tool that loads no data (see
+  Intent). What files/queries/commits/dates the artefact
   was built from. A reader should be able to tell where every claim on the
   page came from without asking.
 - **Status/confidence marking, for the reference, decision and live
