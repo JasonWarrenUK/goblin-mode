@@ -357,6 +357,25 @@ Custom rotating chevron via `summary::before`, never the native
 expand, not the page. Short or narrative pieces (a few sections, meant to be
 read straight through) stay linear; don't collapse for the sake of it.
 
+**Parallel blocks collapse whatever their length.** Where a section holds
+several blocks of the same kind (three bug lists, four role cards each
+with the same subgroups, a run of detail items), every one of them starts
+closed. This applies below the section level too, and it applies however
+short each block is. Jason collapsed a set of these by hand on 2026-12-04
+and asked for it throughout: a reader facing parallel blocks is choosing
+between them, and an open one has chosen for them.
+
+**The summary carries the title, a tagline and the counts.** A reader
+decides whether to open a block from its summary alone, so the summary
+holds three things on three lines: the title, one sentence saying what is
+inside, and a small muted line of counts split the way the contents are
+marked ("All 37 · High 4 · Medium 16 · Low 17"). The tagline is the
+block's Section Intro moved into the summary; it is not repeated inside.
+Counts are computed from the rows, never typed.
+
+Diagnostic: two or more sibling blocks with the same internal shape, any
+of them open on load, is a failure. So is a summary showing only a title.
+
 ## Structure: table of contents (default past the same threshold)
 
 Once content is dense enough to justify one, add a table of contents. Default
@@ -546,6 +565,55 @@ claims, or a number that counts the section's own rows is a failure.
 **Title Case, every heading, every level.** Sentence case is a drift, not a
 style choice.
 
+"Heading" covers everything that labels a block: `h1` to `h6`, the
+contents links that mirror them, table column headers and the title in a
+collapsible summary. Jason had to ask for this again on 2026-12-04 on a
+page where the headings had drifted and those other three had never been
+cased at all. A finding's own title is a sentence and stays in sentence
+case.
+
+Diagnostic: list the text of every heading, contents link, `th` and
+summary title. Any that reads as a sentence is a failure.
+
+## Plain Words (fixed)
+
+A heading or label uses words a reader already has. No coined shorthand
+for an idea the page invented: Jason could not follow "The Checks lens,
+walked for each kind of person" or "What the role view changes about the
+order" on 2026-12-04, and both were built from terms that existed only in
+the drafting ("lens", "role view", "walked").
+
+- Name a thing by what it does or shows. "What a 'Mine' Filter on the
+  Checks Page Would Show", "What to Do Sooner Because of This".
+- A term the page needs and the reader lacks gets one plain sentence
+  where it first appears. It never arrives first in a heading.
+- When a passage is called unclear, rewrite what it says. Cut the rows
+  and columns that carried the shorthand. Swapping the heading for a
+  synonym leaves the muddle in place.
+
+Diagnostic: read each heading with the rest of the page covered. If it
+does not say what sits beneath it, or leans on a word defined elsewhere
+on the page, it is a failure.
+
+## Open Items Only (fixed)
+
+A findings page holds what is still open. It carries no account of what
+has already happened. Jason removed a "Recently Merged" section and a
+section on a neighbouring project's housekeeping on 2026-12-04, then
+ruled on the rows.
+
+- A finding that has been wholly fixed leaves the page. No greyed row, no
+  "Fixed by" chip.
+- A finding that is partly fixed stays, marked as such ("Mostly fixed by
+  #130"), with the text cut down to what remains.
+- No changelog, "recently merged" or "since last time" section.
+- Work in flight that settles an open finding belongs on the page, tied
+  to that finding. Work in flight on something the page does not cover
+  does not.
+
+Diagnostic: every row and section answers "what should someone do now?".
+One that only reports something done is a failure.
+
 ## Collapsed sections: subgrouping and granularity (fixed)
 
 Any page carrying **more than five collapsed `h2` sections must subgroup
@@ -600,9 +668,17 @@ being dodged.
   coloured dot, a legend: vocabulary is contextual per artefact domain, pick
   what fits: `built / partial / absent` for build status, `firm / provisional
   / open` for measurement confidence, `verified / corrected / unaudited /
-  known-defect / unusable` for an audit trail. Define an explicit legend and
+  known-defect / unusable` for an audit trail. Show a legend and
   hold one consistent colour-role mapping *within* a single artefact; don't
   invent a fourth vocabulary just for variety.
+- **The legend is the chips themselves.** A row of the actual chips in
+  use, rendered exactly as they appear on the rows, placed where the
+  marked content begins and built from the data so it lists only the
+  marks present. Never a sentence describing them, and never a Section
+  Intro spent defining them: Jason cut an intro of that kind on
+  2026-12-04 ("each marked with how it was established: checked at
+  source, run, read or plausible"). Fuller definitions, where a mark
+  needs one, go in the method section.
 - **An absent or unmeasured value is always marked, never left blank.** A
   blank cell reads as zero or "nothing to report"; say `not measured` and why.
 - **Narrative pieces get an honesty footnote instead of chips**: what's

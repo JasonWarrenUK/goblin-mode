@@ -158,7 +158,11 @@ Load both.
 - [ ] Three-state theming contract present, or single-look justified explicitly
 - [ ] Toggle control present (light/system/dark, masthead-anchored, persisted) on every pathway except an `Artifact` publish, which relies on the host's own control
 - [ ] Any JS-rendered diagram follows the theme (CSS-variable-driven, or re-rendered on both `matchMedia` change and `data-theme` mutation)
-- [ ] Collapsibility applied if past the threshold
+- [ ] Collapsibility applied if past the threshold; parallel sibling blocks closed whatever their length
+- [ ] Every collapsed summary shows title, tagline and computed counts
+- [ ] Title Case on headings, contents links, table headers and summary titles; each one makes sense read alone
+- [ ] Only open items on the page: nothing wholly fixed, no changelog section
+- [ ] Legend is a row of the real chips in use, never prose
 - [ ] Table of contents added if past the threshold, in a closed `<details>` or its own sticky sidebar
 - [ ] Honesty rule expressed structurally, not as hedging prose
 - [ ] Third person throughout: no `you`, `I` or `we` outside quoted interface text; origin chips name the source
