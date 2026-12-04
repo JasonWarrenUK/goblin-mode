@@ -20,6 +20,47 @@ there's no established convention yet). This document is what it applies.
 
 ---
 
+## Intent
+
+Before anything else, decide what the reader will do with the page. The
+answer picks one of six intents, and the intent decides which structural
+rules below apply. Every other section of this document is written for the
+first row, **reference**, which is the default whenever nothing says
+otherwise.
+
+**Intent governs structure only.** Palette, typeface, hue and theming come
+from the project's aesthetic (the skill's Step 2) whichever intent is
+chosen. Two decision pages about different subjects should look no more
+alike than two reference pages do. An intent that starts dictating colours
+or a layout skeleton has hardened into a template, which is the failure this
+section is most likely to cause. The single row that touches the look is the
+proposal mock, and only because the look under review there belongs to the
+product.
+
+| Intent | The reader | Keeps | Bends | Switches off |
+|---|---|---|---|---|
+| **Reference** (default) | Scans, comes back, jumps to one section | Every rule as written | Nothing | Nothing |
+| **Decision** | Reads once, then chooses | Masthead, status chips on each claim the choice rests on, sourced footer | The lede states the recommendation outright; the options sit side by side in one comparison table | Collapse, the rail, granularity: a trade-off hidden behind a closed row is not on the table |
+| **Teaching** (and narrative) | Reads start to finish, in order | Masthead, sourced footer | Honesty moves from chips to a footnote at the point of overclaim; the meta-strip drops when nothing belongs in it; a rail is allowed at six or more sections as navigation only | Collapse and granularity, since order matters and nothing should hide |
+| **Tool** | Uses it: sets controls, reads the output, copies it out | Palette, theming contract and toggle, technical hygiene | Masthead compresses to eyebrow, `h1` and toggle; controls and values take the mono voice | Meta-strip, collapse, TOC, granularity, status chips; the sourced footer too, unless the tool loads data |
+| **Proposal mock** | Approves or rejects a picture of the product | Masthead, honesty rule, technical hygiene | Palette swaps to the product's own tokens (Palette, below); annotations take the mono voice; a single-scheme product stays single-look | Collapse, TOC, granularity; the toggle when the product ships one scheme |
+| **Live dashboard** | Glances, often, to see what changed | Status chips, sourced footer, marked absences | The meta-strip becomes a freshness line (as-of time and data source), required on every render | Collapse, TOC, granularity: a dashboard hides nothing |
+
+Pick by what the reader does with the page. The same audit findings make a
+reference page for whoever maintains the code and a decision page for
+whoever decides whether to fund the fix. A page that seems to need two
+intents usually wants to be two pages; failing that, it takes the intent its
+first screen serves. Name the intent when announcing the artefact (the
+skill's Step 3), so a wrong guess costs one sentence to correct.
+
+Three switches sit outside the table because they cut across every intent:
+
+- **Publish target** (standalone file or `Artifact` publish) decides whether
+  the in-page toggle ships. See Theming.
+- **Skill family** keys the hue of any artefact about a skill. See Palette.
+- **Committed single look** is a look decision open to any intent. The
+  page states it in its own text. See Theming.
+
 ## Location (fixed)
 
 Every artefact (from a named skill or created ad hoc mid-conversation)
@@ -57,8 +98,16 @@ accent colour: project name, date or "before the deltas" framing), the
 tone, states what the reader is about to get) and a **meta-strip** (small
 mono row of key facts: model used, dataset size, compiled date, runtime;
 `font-variant-numeric: tabular-nums` where it's numeric). Use it as the
-default opening; a short narrative piece can compress or drop the meta-strip
-if there's nothing worth putting in it.
+default opening. The Intent table says where it compresses (a tool, a
+teaching piece with nothing for the meta-strip) and where the meta-strip
+changes job (a live dashboard's freshness line).
+
+**Breakpoint: `max-width: 760px`.** Below it the eyebrow row wraps (the
+theme toggle drops beneath the eyebrow text) and the meta-strip wraps onto
+as many lines as it needs, never scrolling sideways. 760px is the width
+every page under `site/` already collapses at. A project whose stylesheet
+already names a breakpoint keeps its own, and the masthead and toggle share
+whichever one is in force.
 
 ## Palette (theme file as source, bespoke mapping)
 
@@ -94,7 +143,8 @@ way `site/assets/site.css` does:
 That comment block is the point: a future read of this file should be able
 to reconstruct the palette decision without re-deriving it.
 
-**Exception: a page that proposes the product's own interface.** A wireframe
+**Exception: a page that proposes the product's own interface** (the
+proposal-mock intent). A wireframe
 or mock drawn to be approved as a build spec (`web-design`, principle 6 of
 the web design principles) uses the product's own tokens, copied from its CSS
 and cited in the mapping-notes comment, because the picture must look like
@@ -266,7 +316,8 @@ flash of the wrong theme before the script executes.
 **Placement**: anchored in the masthead eyebrow/kicker row, right-aligned via
 `margin-left: auto` inside that row's flex layout, not `position: fixed`.
 Wrap below the eyebrow text rather than overlap it once the viewport narrows
-past the same breakpoint the masthead itself uses for its own collapse.
+past the masthead breakpoint (760px unless the project names its own; see
+Masthead).
 Hide it under `@media print`, as the rest of the masthead chrome already does.
 
 **Colour**: the control's CSS uses existing semantic aliases only
@@ -339,42 +390,64 @@ Reach for one family covering display and body only when the face is a
 workhorse to begin with. Judge it at body size and body length before
 committing, never at display size alone.
 
-## Structure: collapsibility (default past a threshold)
+## Sections and Navigation (fixed)
 
-Once an artefact exceeds roughly **4 distinct sections**, or reads as
-something a reader will scan rather than read start to end, default to
-collapsible sections:
+Written for the reference intent; the Intent table switches parts of it off
+for the others. One threshold governs collapse, subgrouping and the rail:
+**six `h2` sections**. It counts prose sections only. A container of cards
+or rows (an audit's status buckets, a filtered list) is not a section in
+this sense; the skill that defines it decides whether it collapses.
 
-```html
-<details class="section">
-  <summary>Section title <span class="hint">one-line gloss</span></summary>
-  <div class="section-body">…</div>
-</details>
-```
+**Under six sections** the page stays linear: sections open, no collapse,
+no sidebar rail. A TOC is optional, and when present it is an inline
+`<details>`, closed by default, that passes the earn-its-space test below.
 
-Custom rotating chevron via `summary::before`, never the native
-`::-webkit-details-marker`. Closed by default: the reader chooses what to
-expand, not the page. Short or narrative pieces (a few sections, meant to be
-read straight through) stay linear; don't collapse for the sake of it.
+**Six or more sections**, all four of these:
 
-## Structure: table of contents (default past the same threshold)
+- **Collapse each section, closed by default.** The reader chooses what to
+  expand.
 
-Once content is dense enough to justify one, add a table of contents. Default
-to linking only `h2`s; add `h3`s under their parent `h2` when a section's
-subsections are themselves substantial enough to jump to directly; don't
-link every heading level reflexively.
+  ```html
+  <details class="section">
+    <summary>Section Title <span class="hint">one-line gloss</span></summary>
+    <div class="section-body">…</div>
+  </details>
+  ```
 
-The TOC must always satisfy **one** of these two containment rules:
+  Custom rotating chevron via `summary::before`, never the native
+  `::-webkit-details-marker`.
+- **Subgroup by strand, with visible contrast between groups**: a banner
+  with a roman numeral and a group title, a per-group accent on the section
+  borders or both. A flat run of ten identical collapsed rows is a wall, and
+  the reader cannot tell where one theme ends. The good pages all ran
+  across two or more strands; six sections in a single strand are usually
+  fewer, larger sections in disguise.
+- **Hold each section to roughly 200 to 400 words.**
+- **Sticky sidebar TOC**, with its own independent scroll state so
+  scrolling the TOC never scrolls the page and vice versa. An inline TOC in
+  a closed `<details>` replaces it only when the sidebar is needed for
+  something else, and is then styled distinctly from the content sections
+  (a reader must never mistake the TOC chevron for a section's).
 
-- a `<details>` element, **closed by default**, styled distinctly from the
-  artefact's other `<details>` sections (a reader must never mistake the TOC
-  chevron for a content section's), or
-- a **sticky sidebar** with its own independent scroll state, so scrolling
-  the TOC never scrolls the page and vice versa.
+**Why six.** Granularity is a layout property. It was derived by comparing
+pages Jason rated good against pages he rated bad, and the two groups
+separated cleanly on this and on nothing else, word count included. The
+bad example was *longer* than two of the good ones (2,175 words) and failed
+anyway, because it held those words in three sections at 725 words each. Under six sections the rail runs out of entries
+and the two-column shell is chrome with an empty left half. Over ~400 words
+a section stops being a unit the reader can decide to skip. A page too thin
+for six sections should gain substance or lose the rail, never keep the
+frame and leave it empty.
 
-A bare inline list of links with no container is never sufficient once the
-threshold is met: it competes with the masthead for attention and gives the
-reader nothing to collapse away.
+**What any TOC links.** `h2`s by default; `h3`s under their parent `h2` only
+when a section's subsections are substantial enough to jump to directly.
+Never every heading level reflexively.
+
+**A TOC must earn its space.** If the bottom of an inline TOC can sit on the
+same screen as the last heading it links to, the TOC is redundant scenery.
+Delete it. A bare list of links with no container never qualifies: it
+competes with the masthead for attention and gives the reader nothing to
+collapse away.
 
 ## Statlines (fixed)
 
@@ -420,40 +493,6 @@ them: the chip legend and the collapsed sources list.
 **Title Case, every heading, every level.** Sentence case is a drift, not a
 style choice.
 
-## Collapsed sections: subgrouping and granularity (fixed)
-
-Any page carrying **more than five collapsed `h2` sections must subgroup
-them** and give the groups visible contrast: a banner with a roman numeral
-and a group title, a per-group accent on the section borders or both. A
-flat run of ten identical collapsed rows is a wall, and the reader cannot
-tell where one theme ends.
-
-**Granularity is a layout property, not a length one.** Derived by comparing
-pages Jason rated good against pages he rated bad; the two groups separated
-cleanly on this and on nothing else, including word count:
-
-- **Six or more collapsed sections, across two or more strands.**
-- **Roughly 200 to 400 words per section.**
-
-The bad example was *longer* than two of the good ones (2,175 words) and
-failed anyway, because it held those words in three sections at 725 words
-each. Under six sections the sidebar rail runs out of entries and the
-two-column shell is chrome with an empty left half. Over ~400 words a
-section stops being a unit the reader can decide to skip. A page too thin
-for six sections should gain substance or lose the rail, never keep the
-frame and leave it empty.
-
-## Table of contents (fixed, expanded)
-
-The containment rule above still holds: a closed `<details>` or a sticky
-sidebar with independent scroll. Two further rules:
-
-- **A TOC must earn its space.** If the bottom of an inline TOC can sit on
-  the same screen as the last heading it links to, the TOC is redundant
-  scenery. Delete it.
-- **Sticky sidebar is the default.** Prefer inline only when the sidebar is
-  needed for something else.
-
 ## Slugs (fixed)
 
 Never repeat the collection in the leaf. `families/dossier/record.html`,
@@ -470,7 +509,8 @@ being dodged.
 - **Sourced footer, always.** What files/queries/commits/dates the artefact
   was built from. A reader should be able to tell where every claim on the
   page came from without asking.
-- **Status/confidence marking, for reference-genre content.** A chip, a
+- **Status/confidence marking, for the reference, decision and live
+  dashboard intents.** A chip, a
   coloured dot, a legend: vocabulary is contextual per artefact domain, pick
   what fits: `built / partial / absent` for build status, `firm / provisional
   / open` for measurement confidence, `verified / corrected / unaudited /
@@ -479,7 +519,8 @@ being dodged.
   invent a fourth vocabulary just for variety.
 - **An absent or unmeasured value is always marked, never left blank.** A
   blank cell reads as zero or "nothing to report"; say `not measured` and why.
-- **Narrative pieces get an honesty footnote instead of chips**: what's
+- **Teaching and narrative pieces get an honesty footnote instead of
+  chips**: what's
   real versus composed/estimated/a period pastiche, stated plainly at the
   point a reader would otherwise assume more rigor than exists.
 - **The sources list is collapsed by default.** It is provenance, not
