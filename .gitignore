@@ -63,3 +63,4 @@ marketplace/*/.claude-plugin/types/
 .DS_Store
 __pycache__/
 .pytest_cache/
+/skills/.trash/1796403572858-35261-72ffbb193fbc044e0023c46116397eff-QJ3gV9/artifact-emulator
