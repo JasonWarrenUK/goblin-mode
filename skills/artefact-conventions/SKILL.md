@@ -141,8 +141,9 @@ Read `~/.claude/library/references/artefact-conventions.md` in full and
 apply: masthead structure, theme-sourced semantic palette (this project's own
 mapping from Step 2/2b), the three-state theming contract and its toggle
 control, typography pairing, the collapsibility threshold, the
-epistemic-honesty rule (structural marking, never hedging prose) and the
-technical-hygiene list (self-contained, `overflow-x` scrollers,
+epistemic-honesty rule (structural marking, never hedging prose), the
+shareable-voice rules (Third Person, No Making-Of, No Handling
+Instructions, Named People, Section Intros) and the technical-hygiene list (self-contained, `overflow-x` scrollers,
 `tabular-nums`, British spelling).
 
 For a claude.ai/Cowork `Artifact` publish specifically: this skill's rules
@@ -160,6 +161,10 @@ Load both.
 - [ ] Collapsibility applied if past the threshold
 - [ ] Table of contents added if past the threshold, in a closed `<details>` or its own sticky sidebar
 - [ ] Honesty rule expressed structurally, not as hedging prose
+- [ ] Third person throughout: no `you`, `I` or `we` outside quoted interface text; origin chips name the source
+- [ ] No making-of, no handling instructions; each section intro is one sentence saying what the section is
+- [ ] Every named person's sentence traced to proof or to Jason's own words; otherwise written about the role
+- [ ] Page-content tallies are one small meta-strip line; versions and hashes only in the collapsed sources footer
 - [ ] Self-contained; `overflow-x` scrollers on wide content; British spelling
 
 ## Step 4: Write
@@ -168,4 +173,6 @@ Show the draft (or its key structural decisions, for a long artefact) before
 writing, following the same approval convention `artefact-audit` and
 `goblin-scout:unroll-chart` already use. Write to the Step 1 path. Report the file
 path, the aesthetic decision (reused or newly interviewed), and anything
-notable in how the honesty rule was expressed.
+notable in how the honesty rule was expressed. Anything the shareable-voice
+rules kept off the page (a handling warning, a disclosure meant for Jason)
+goes in this report instead.

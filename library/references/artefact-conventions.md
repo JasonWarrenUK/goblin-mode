@@ -384,6 +384,16 @@ many entries his directory currently holds, how many times he has run it)
 tells a reader nothing and takes the slot a real metric wanted. Measure the
 *subject*: its steps, its fields, its passes, its moving parts.
 
+**Tallies of the page's own contents are small print.** How many findings,
+rows or ideas the page holds goes in the meta-strip as one muted inline
+line, items separated by a middle dot. It never gets tiles, cards or
+display-size numerals. Jason replaced a row of six stat tiles with that
+line on 2026-12-04: a big number says "this figure is the point", and a
+count of rows is bookkeeping.
+
+Diagnostic: any numeral set larger than body text must measure the subject.
+If it counts things on the page, shrink it into the strip.
+
 ## No Audience Names (fixed)
 
 An artefact made to be shared never names the person it is being shared
@@ -395,6 +405,79 @@ unchanged.
 
 Diagnostic: search the finished file and the publish call for the first
 name of whoever the request said it was for. Any hit is a failure.
+
+Naming someone as a *subject* is a different act, governed by Named People
+below. This rule is about the addressee.
+
+## Third Person (fixed)
+
+A shareable artefact is written for a reader who was never in the
+conversation that produced it. It has no "you" or "your" and no "I", "my"
+or "we" standing for the author. Jason set this on 2026-12-04 after a
+report addressed him throughout ("your Discord posts", "what I would do",
+"the route you chose") and would have read as someone else's post to
+anyone it was forwarded to.
+
+- A recommendation is headed **Recommendation**, never "What I would do".
+- Something the requester chose is stated as the page's position ("a
+  dedicated plugin is the chosen route"), never as their choice.
+- A disclosure meant for the requester alone (a bias, a disagreement, an
+  admission of error) goes in the chat reply. It does not get reworded
+  for strangers and left on the page.
+- **Origin chips name the source.** "From Discord", "From the issue
+  tracker". Never whose it was ("Your post") and never the fact of a
+  choice ("You picked this"). An item with no external source gets no
+  origin chip.
+
+Exempt: quoted interface text and product names ("My Tasks", an error
+message that says "you're not signed in"), and second person inside a
+quoted source.
+
+Diagnostic: search the rendered text for `you`, `your`, `I`, `my`, `we`
+and `our` as whole words. Every hit is a quotation or a product name, or
+it is a failure.
+
+## No Handling Instructions (fixed)
+
+The page never says who may see it, how far to pass it on or what to be
+careful with. Jason deleted a line of this kind on 2026-12-04 ("think
+before sharing it beyond..."). That advice is about the act of sharing,
+so it belongs in the message that shares the page, where it can be right
+for that recipient. On the page it is wrong for every reader after the
+first.
+
+When a page holds something sensitive, such as an unpatched security
+finding, say so in the chat reply every time the page is republished.
+
+Diagnostic: any sentence about sharing, forwarding, confidentiality or
+who the page is for is a failure.
+
+## Named People (fixed)
+
+A shareable artefact may name a real person only where the sentence rests
+on one of two things. The first is **proof** that would survive that person
+reading it: a commit, a document or a signed review. The second is
+**something Jason has said outright**, in this session or an earlier one. Jason set this on
+2026-12-04.
+
+Everything else is written about the role. "A PM is the one inviting and
+withdrawing" is a claim about a role. "The runbook is in his head" is an
+inferred claim about a man who will read it.
+
+- A name may label a role Jason assigned ("Project manager: {name}"). The
+  bullets beneath are then about the role, with no "he", "she" or "their
+  desk".
+- A handle is not proof of identity. A review by a GitHub login or a
+  credit to a chat handle is reported without the name ("approved in
+  review") unless Jason has said whose handle it is.
+- Proof is re-checked against the current source. A fact read in a
+  document that has since been rewritten is no longer proven.
+- Guesses about how someone works, what they know or which tools they use
+  are never attached to a name, however likely.
+
+Diagnostic: list every sentence containing a person's name. For each,
+point to the file and line, or to Jason's own words. A sentence with
+neither loses the name or goes.
 
 ## No Reading Instructions (fixed)
 
@@ -414,6 +497,49 @@ Diagnostic: any sentence whose subject is the page, its sections or the
 reader's next click ("open", "expand", "below", "each section", "this
 page") is a failure. Two things are exempt because other rules require
 them: the chip legend and the collapsed sources list.
+
+## No Making-Of (fixed)
+
+An artefact never tells the story of its own production. Not who or what
+gathered the material, not what was checked twice, not what changed while
+it was being written, not what an earlier draft said. Jason cut a lede of
+this kind on 2026-12-04 ("Nine explorers read the three repositories; the
+findings that matter most were then re-checked...").
+
+This is the same fault as a reading instruction: prose about the page
+where prose about the subject should be. The reader wants the finding and
+how far to trust it. The confidence chip carries the second, and the
+making-of adds nothing the chip has not said.
+
+- A correction replaces the old claim. The page states the current
+  position and carries no trace of the superseded one ("previously
+  thought", "this replaces the earlier sketch", "new in this revision").
+- Time is given as a date, never relative to the writing ("merged on 4
+  December", never "landed since the first read").
+- What could not be tested is content and stays, stated as fact about the
+  work ("the database tests were not run"), under the honesty rule.
+
+Exempt: a method section whose whole subject is how the confidence marks
+were earned, and the collapsed sources list. Third Person still applies
+inside both.
+
+Diagnostic: any sentence whose subject is the author, the drafting or an
+earlier version of the page is a failure outside the method section.
+
+## Section Intros (fixed)
+
+The line under a heading is **one terse sentence saying what the section
+is**. This holds at every level, sub-sections included. Jason replaced a
+three-sentence intro with one on 2026-12-04.
+
+An intro is not the place for an inventory of the section ("three pull
+requests and five merges"), a list of what is absent ("there are no open
+issues"), a caveat, or a finding. A finding that matters becomes a row
+where it can carry a chip. An absence that matters becomes a marked
+value, as the honesty rule already requires.
+
+Diagnostic: an intro with a second sentence, a semicolon joining two
+claims, or a number that counts the section's own rows is a failure.
 
 ## Headings (fixed)
 
@@ -484,6 +610,12 @@ being dodged.
   point a reader would otherwise assume more rigor than exists.
 - **The sources list is collapsed by default.** It is provenance, not
   reading matter.
+- **Provenance lives only in that footer.** Commit hashes, package
+  versions and the date the sources were read never appear in the
+  masthead, lede or meta-strip. Jason removed a masthead line of hashes
+  on 2026-12-04 and had them moved to a collapsed footer. Row-level
+  `file:line` citations stay with their rows; the footer says which
+  commit they refer to.
 - **Disclaimer prose in footers is banned**, and may not be relocated into
   the body to survive. "This has not been tested end to end", "sections
   marked X describe untested behaviour", "every count came from the tool":
