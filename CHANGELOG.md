@@ -699,7 +699,19 @@ All notable changes to this project are documented here, newest first.
 - A project with its own colour theme but no matching output file for what's being generated is now offered the right fix (`/theme-factory`) instead of silently falling back to the default global theme.
 - The light/system/dark toggle control now correctly shows which option is active immediately on page load, not only after the reader clicks a button.
 
-[Unreleased]: https://github.com/JasonWarrenUK/goblin-mode/compare/v7.10.0...HEAD
+[Unreleased]: https://github.com/JasonWarrenUK/goblin-mode/compare/v13.0.0...HEAD
+[13.0.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v12.2.0...v13.0.0
+[12.2.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v12.1.0...v12.2.0
+[12.1.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v12.0.0...v12.1.0
+[12.0.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v11.0.0...v12.0.0
+[11.0.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v10.1.1...v11.0.0
+[10.1.1]: https://github.com/JasonWarrenUK/goblin-mode/compare/v10.1.0...v10.1.1
+[10.1.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v10.0.0...v10.1.0
+[10.0.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v9.0.0...v10.0.0
+[9.0.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v8.0.2...v9.0.0
+[8.0.2]: https://github.com/JasonWarrenUK/goblin-mode/compare/v8.0.1...v8.0.2
+[8.0.1]: https://github.com/JasonWarrenUK/goblin-mode/compare/v8.0.0...v8.0.1
+[8.0.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v7.10.0...v8.0.0
 [7.10.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v7.9.0...v7.10.0
 [7.9.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v7.8.1...v7.9.0
 [7.8.1]: https://github.com/JasonWarrenUK/goblin-mode/compare/v7.8.0...v7.8.1
