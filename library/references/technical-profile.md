@@ -62,8 +62,7 @@ This is ordered by *familiarity*, not preference
 | #   | Language | Libraries |
 |-----|----------|-----------|
 |  1  |    Go    | Charm (bubbletea, bubbles, lipgloss etc) |
-|  2  |    TS    |  OpenTUI  |
-|  3  |  Python  |  Textual  |
+|  2  |  Python  |  Textual  |
 
 ### 1.5. Databases
 

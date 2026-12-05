@@ -4,6 +4,10 @@ All notable changes to this plugin are documented here, newest first.
 
 ## [Unreleased]
 
+### Fixed
+
+- The spoils page and the PR watcher judge each check by its newest run, so an old cancelled run no longer marks a PR as failing. Skipped runs are ignored, so a skip cannot clear a failure. Where two checks share a name, the watcher shows the worse result.
+
 ## [1.1.0] - 2026-11-20
 
 ### Changed

@@ -17,14 +17,16 @@
 <!-- gen-skills-index: counts start (do not hand-edit; run gen-skills-index.py) -->
 | Component     | Count | What it does |
 |----------------|-------|--------------|
-| **Skills (command)** | 31 | Slash commands you invoke (e.g. `/commit-one`) |
-| **Skills (role)**    | 17 | Ambient knowledge that loads automatically when relevant |
-| **Skills (model-invocable command)** | 12 | Command skills the model can also self-invoke |
+| **Skills (command)** | 29 | Slash commands you invoke (e.g. `/commit-one`) |
+| **Skills (role)**    | 13 | Ambient knowledge that loads automatically when relevant |
+| **Skills (model-invocable command)** | 13 | Command skills the model can also self-invoke |
+| **Skills (switched off)** | 1 | Still on disk, hidden by `skillOverrides` in `settings.json` |
 | **Agents**     | 10 | Autonomous sub-processes for multi-step work |
+| **Rules**      | 3 | Instructions scoped to file paths, loaded when a matching file is touched |
 | **Hooks**      | 7 global + 0 project-level | Scripts triggered by git and session events |
 <!-- gen-skills-index: counts end -->
 
-These counts are written by `gen-skills-index.py`, not hand-maintained: the skill rows come straight from its own classification, so they cannot drift from [skills/README.md](skills/README.md) the way they used to. Agents and hooks are counted the same way at generation time. See [Keeping this wiki honest](docs/README.md#keeping-this-wiki-honest).
+These counts are written by `gen-skills-index.py`, not hand-maintained: the skill rows come straight from its own classification, so they cannot drift from [skills/README.md](skills/README.md) the way they used to. Agents, rules and hooks are counted the same way at generation time. See [Keeping this wiki honest](docs/README.md#keeping-this-wiki-honest).
 
 ---
 
@@ -41,8 +43,9 @@ These counts are written by `gen-skills-index.py`, not hand-maintained: the skil
 | [`CLAUDE.md`](CLAUDE.md) | The behaviour file: technical profile, communication rules, code conventions, git workflow, security defaults. Loaded every session. |
 | [`skills/`](skills/) | Command skills (invoked with `/name`) and role skills (load automatically). See [Skills reference](docs/reference/skills.md). |
 | [`agents/`](agents/) | Autonomous multi-step workflows Claude delegates to. See [Agents reference](docs/reference/agents.md). |
+| [`rules/`](rules/) | Path-scoped instruction files: each loads when a matching file is touched and points Claude at a role skill. See [Rules reference](docs/reference/rules.md). |
 | [`hooks/`](hooks/) | Scripts on git/session events. See [Hooks reference](docs/reference/hooks.md). |
-| [`library/`](library/) | Shared references, templates, scripts, and config examples used by skills. See [Library reference](docs/reference/library.md). |
+| [`library/`](library/) | Shared references, templates, scripts and config examples used by skills. See [Library reference](docs/reference/library.md). |
 | [`output-styles/`](output-styles/) | Persona layer; `british-dev-goblin.md` is set at user level in `settings.json` with `keep-coding-instructions: true`, so it sits on top of Claude Code's built-in engineering instructions rather than replacing them. Voice only: the rules live in `CLAUDE.md` §3. |
 | [`docs/`](docs/) | This wiki: architecture, per-subsystem reference, guides and design history. |
 | [`marketplace/`](marketplace/) | Plugins served from the repo's own marketplace: the goblin-scout plugin (skills, CLI and the `/scout-waypoints` pane; hand-maintained, the only copy of the roadbook system) and the mods, code that runs inside Claude Code and draws in the terminal. See [Mods reference](docs/reference/mods.md). |
@@ -63,7 +66,7 @@ The full guide is at [docs/guides/building-your-own.md](docs/guides/building-you
 |---|---|
 | [Documentation wiki](docs/README.md) | Full index; start here for anything beyond this README |
 | [Architecture](docs/architecture.md) | How the layers fit, context-window cost, the deterministic-half pattern |
-| [Skills](docs/reference/skills.md) · [Agents](docs/reference/agents.md) · [Hooks](docs/reference/hooks.md) · [Library](docs/reference/library.md) · [Configuration](docs/reference/configuration.md) | Per-subsystem reference |
+| [Skills](docs/reference/skills.md) · [Rules](docs/reference/rules.md) · [Agents](docs/reference/agents.md) · [Hooks](docs/reference/hooks.md) · [Library](docs/reference/library.md) · [Configuration](docs/reference/configuration.md) | Per-subsystem reference |
 | [Building Your Own](docs/guides/building-your-own.md) | Transferable process for building your own setup |
 | [Glossary](docs/glossary.md) | Vocabulary specific to this config |
 

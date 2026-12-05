@@ -21,12 +21,7 @@ Wired in [`settings.json`](configuration.md):
 | `gh-body-guard.sh` | `PreToolUse` (matcher: `Bash`, `if`: `Bash(gh api *)`, `Bash(gh pr comment *)`, `Bash(gh pr review *)`, `Bash(gh issue comment *)`, `Bash(gh release create *)` and `Bash(gh release edit *)`) | Pipes the payload to `library/scripts/gh-guard.py --hook`, which exits 2 when a comment, review or reply body is given inline (`-f body=...`, `--body '...'`) rather than from a file (`-F body=@<file>`, `--body-file <file>`, or a heredoc on `--body-file -` / `--input -`), and when `gh release create` has no notes source, inline `--notes` or a `--notes-file` that is missing or empty. Inline bodies lose their apostrophes to shell quoting and trip the classifier on words inside them; the notes rule exists because a BSD sed incompatibility once published two releases with blank bodies. Anything unparseable passes. Like `pr-body-lint.sh`, its `settings.json` entries are not in git: six entries, one per `if` filter, beside the `pr-body-lint.sh` ones. |
 | `web-signoff-guard.sh` | `PreToolUse` (matcher: `Bash`, `if`: `Bash(gh pr create *)`) | Pipes the payload to `library/scripts/web/observations.py guard`, which finds every `docs/artefacts/*/observations.json` the branch changed against `main` (tracked or not) and runs the sign-off status on each. An open entry or an unwaived principles finding exits 2 with the list on stderr, so a review is closed or waived before its PR exists. Fail-open without git, python3 or an export. Wired at landing of the `web-*` family (the script path exists in the main checkout only once merged): add `{ "type": "command", "command": "~/.claude/hooks/web-signoff-guard.sh", "if": "Bash(gh pr create *)" }` beside the two `pr-body-lint.sh` entries. |
 
-`settings.json` also wires two hooks that aren't files in `hooks/`: they shell out directly to `ccstatusline`.
-
-| Hook | Event | What it does |
-|---|---|---|
-| `bunx -y ccstatusline@latest --hook` | `PreToolUse` (matcher: `Skill`) | Updates the status line when a skill is about to run. |
-| `bunx -y ccstatusline@latest --hook` | `UserPromptSubmit` | Updates the status line on every prompt submit. |
+Every hook `settings.json` wires is a file in `hooks/`.
 
 ## Roadbook trail hooks (from the plugin)
 

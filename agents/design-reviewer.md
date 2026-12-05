@@ -45,6 +45,17 @@ Does this design make the user more capable, or does it serve the system at the 
 - Complexity exposed to the user that should be hidden
 - Missing undo/reverse capability
 
+**Walk the flow as the person using it.** For any user-facing feature, answer all nine:
+- **Who**: can you describe the actual person using this in one sentence?
+- **Goal**: what is their real-world goal, as distinct from the feature's goal?
+- **Orientation**: would they know what to do without instructions?
+- **Action**: is the primary action the most visually prominent element?
+- **Feedback**: do they get immediate confirmation after acting?
+- **Recovery**: can they undo a mistake easily?
+- **Error**: are error messages human-readable and actionable?
+- **Empty**: what do they see before any data exists?
+- **Return**: if they come back in three months, will they remember how this works?
+
 ### 3. Robustness (Handles Failure Gracefully)
 
 Does this design account for what goes wrong, not just what goes right?
@@ -70,6 +81,30 @@ Does this design meet the ethical baseline?
 - **Accessibility**: Can someone using a keyboard or screen reader complete this flow?
 - **Privacy**: Is all collected data necessary, disclosed and deletable?
 - **Sustainability**: Does this work on slow connections and modest hardware?
+
+**Colour contrast**: WCAG 2.1 AA is the floor (4.5:1 for normal text, 3:1 for large text). A project theme in `.claude/themes/` ships a `contrast` table that `validate.ts` checks, so a pair taken from the theme is already verified; check any pair that is not.
+
+**Severity of an ethics finding**:
+
+*Must fix* (blocks shipping):
+- Keyboard traps (the user cannot proceed)
+- Data collection without disclosure
+- Dark patterns that exploit vulnerable users
+- Missing alt text on functional images
+- WCAG AA contrast failures on primary UI
+
+*Should fix* (before v1):
+- Missing reduced-motion support
+- Data collection broader than the feature needs
+- Cancellation flows with unnecessary friction
+- Images without descriptive alt text (decorative is fine)
+- Large bundle sizes on critical paths
+
+*Consider* (improve over time):
+- Screen reader experience beyond the minimum
+- Performance on constrained devices
+- Privacy controls beyond legal requirements
+- WCAG AAA contrast
 
 ### 5. Explainability (Can You Justify It?)
 

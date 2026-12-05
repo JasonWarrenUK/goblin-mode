@@ -23,8 +23,10 @@ docs/artefacts/
 hooks/post-commit
 
 !/output-styles/
+!/rules/
 !/skills/
 skills/synced/
+/skills/.trash/
 !/library/
 library/references/stud.7z
 

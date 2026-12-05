@@ -21,7 +21,6 @@ User-invocable slash commands (`disable-model-invocation: true`).
 |---------|-------|-------------|
 | `/artefact-audit` | ᛊ sonnet | Render verified findings as an actionable, status-grouped HTML artefact. |
 | `/artefact-intro` | ᛊ sonnet | Render a visual HTML introduction to this codebase for a newly-joined developer |
-| `/artefact-playground` | ᛊ sonnet | Creates interactive HTML playgrounds: self-contained single-file explorers that let users configure… |
 | `/artefact-research` | ᚠ fable | Research a focus (a tool, a practice, a field of candidates) and render the findings as a verified,… |
 | `/asset-card` | ᛟ opus | Generate the project's social card (OG 1200×630 and GitHub 1280×640) from a committed card.json and… |
 | `/asset-demo` | ᛟ opus | Produce a demo GIF/MP4: VHS tape for CLI tools, shot-scraper storyboard for web flows, Playwright re… |
@@ -32,7 +31,6 @@ User-invocable slash commands (`disable-model-invocation: true`).
 | `/branch-qa_review` | ᛟ opus | Assess branch readiness for PR submission: full review methodology plus the checks only a local chec… |
 | `/branch-stack` | ᛊ sonnet | Read, link, extend, sync and tidy a GitHub stack without opening or landing a PR: status, link an ex… |
 | `/branch-worktree` | ᛊ sonnet | Move this session into a new worktree on a given branch (existing, or new from a base), move into a… |
-| `/do-minima` |  | Achieve the stated outcome with the smallest change that satisfies it |
 | `/do-stud` | ᛊ sonnet | Plan a non-trivial feature by interviewing to resolve unknowns, then studding every function as a ru… |
 | `/import-scaffold_artefact` | ᛊ sonnet | Convert an exported Claude artefact (HTML or JSX) into a working Svelte 5 / SvelteKit 2 project |
 | `/next-task-ship` | ᚠ fable | Autonomously run the full delivery loop for the next roadbook waypoint: suggest, worktree, implement… |
@@ -60,6 +58,7 @@ Claude can load these automatically when relevant.
 | Skill | Model | Description |
 |-------|-------|-------------|
 | `/artefact-conventions` |  | Jason's structural and epistemic-honesty conventions for every artefact Claude creates |
+| `/artefact-playground` | ᛊ sonnet | Creates interactive HTML playgrounds: self-contained single-file explorers that let users configure… |
 | `/branch-rename` | ᛊ sonnet | Check the current branch name against convention (type/short-description) and rename it if it drifte… |
 | `/clod-config-skill_conventions` |  | Jason's placement, invocation and metadata conventions for creating or editing skills |
 | `/commit-batch` | ᛊ sonnet | Split uncommitted changes into granular commits. |
@@ -83,17 +82,23 @@ Ambient knowledge roles (`user-invocable: false`), loaded by Claude when relevan
 | `asset-conventions` | Where generated visual assets live, how project type and theme are resolved and the quality gate eve… | Loaded by every asset-* skill before it captures, renders or frames anything; also when a README needs a screenshot, GIF… |
 | `clod-approach-stud` | Studs every function of a planned feature in its real file as a runnable walking-skeleton (fake data… | >=1 of the following are true: (a) spans several functions/files; (b) touches existing code in more than one place; (c)… |
 | `clod-approach-writing_style` | Writing style guide for Jason Warren. Applies whenever writing or editing substantive prose for Jaso… | Any request involving writing, drafting, editing or composing text that isn't purely code (including GitHub PR descripti… |
-| `clod-lens-empathy` | Empathy-driven design: think through how real people experience the software; surface and challenge… | When designing a user-facing flow and it's worth pausing to ask how it actually feels to a real person using it; especia… |
-| `clod-lens-ethics` | Passive ethical review: manipulation, accessibility, privacy, sustainability in user-facing features… | When designing or reviewing a user-facing feature: dark patterns, accessibility gaps, privacy overreach or sustainabilit… |
 | `clod-lens-scope` | Anti-scope-creep. Forces the question: what is the smallest thing that delivers value? | When a plan is quietly growing beyond the original ask, or the user sounds overwhelmed by scope; before committing to a… |
-| `clod-role-api_designer` | Type-safe API design: Zod validation, Result types, SvelteKit endpoints, middleware patterns. | When designing or reviewing an API endpoint, request/response contract or validation layer; fires for API design, Zod sc… |
-| `clod-role-data_ontologist` | Polyglot persistence: when to use relational, graph or document databases; integration patterns. | When choosing a data store or storage pattern for new data, or reviewing a schema or migration; fires on 'which database… |
+| `clod-role-api_designer` | TypeScript API design: response envelope, Result types, Zod validation, SvelteKit endpoints, middlew… | When designing or reviewing a TypeScript API endpoint, request/response contract or validation layer (SvelteKit +server.… |
 | `clod-role-domain_modeller` | Model-first design: map entities, relationships and boundaries before writing code. | Before writing code for a new feature that introduces new entities or relationships: when the shape of the data model is… |
 | `clod-role-frontend_styler` | Frontend styling: layout debugging, style consistency, CSS best practices for Svelte/SvelteKit. | When a layout is broken, styles are inconsistent across components or CSS needs a best-practice review; auto-loads only… |
 | `clod-role-git_manager` | Git workflow: branch management, commit conventions, PR patterns, conflict resolution. | When a git operation needs judgement beyond a single command: resolving a conflict, deciding a branch/commit strategy or… |
 | `clod-role-testing_obsessive` | Pragmatic testing with Vitest: risk-based strategy, Svelte component testing, test-after development… | When writing or reviewing tests, or deciding what's worth testing at all; fires on test coverage, Vitest setup and 'shou… |
 | `clod-stack-cypher` | Neo4j and Cypher: graph schema design, query patterns, performance optimisation, PostgreSQL integrat… | When writing or reviewing Cypher queries, designing a graph schema or bridging Neo4j with a relational store; the Cypher… |
 | `clod-stack-gum` | Gum (charmbracelet/gum) reference: interactive shell prompts, styled output, spinners, logging and l… | When writing or debugging a shell script that uses gum (choose, confirm, filter, input, write, spin, style, format, join… |
-| `clod-stack-opentui` | OpenTUI terminal UI library reference: @opentui/core, terminal UIs, renderables, Yoga layouts, Zig-n… | When building or debugging a terminal UI with @opentui/core: renderable composition, Yoga layout issues or anything touc… |
 | `clod-stack-svelte` | Svelte 5 and SvelteKit: runes reactivity, component composition, routing, data loading, form handlin… | When writing or reviewing Svelte 5 / SvelteKit code: runes ($state, $derived, $effect), routing and data loading. Auto-l… |
 | `web-conventions` | Shared ground for the web-* family: how every design task starts, what it produces, where each produ… | Loaded by every web-* skill before it collates, draws, records or captures anything; also when an interface review or a… |
+
+---
+
+## Switched Off
+
+Still on disk, hidden from Claude and the `/` menu by `skillOverrides` set to `"off"` in `settings.json`.
+
+| Skill | Kind | Description |
+|-------|------|-------------|
+| `clod-role-data_ontologist` | role | Polyglot persistence: when to use relational, graph or document databases; integration patterns. |

@@ -16,13 +16,12 @@ argument-hint: "[focus of analysis (optional)]"
 # Repo Introduction
 
 <overview>
-  Produce an interactive visual overview of this codebase aimed at a newly-joined developer.
-  Uses the visual-explainer plugin to generate a standalone HTML page with architecture diagrams,
-  module relationships, and project context.
+  Produce an interactive visual overview of this codebase aimed at a newly-joined developer:
+  a standalone HTML page with an architecture diagram, module relationships and project context.
 </overview>
 <steps>
-  1. Load the visual-explainer skill AND the artefact-conventions skill: visual-explainer supplies the diagramming/rendering patterns, artefact-conventions supplies Jason's structural/aesthetic layer (masthead, palette-via-theme-tokens, theming contract with its masthead toggle control, honesty footer). They compose; neither replaces the other. This skill generates Mermaid architecture diagrams rendered once at load, so the theming contract's diagram rule applies directly: drive node/edge colours from the same CSS custom properties as the rest of the page, or re-render on both `matchMedia` change and `data-theme` mutation; a static render taken at load time strands its colours on the next toggle click.
-  2. Per artefact-conventions Step 2: check {project_root}/docs/artefacts/ for existing artefacts. If this project already has one, read it and reuse its established palette/font-pairing/tone rather than defaulting to whatever visual-explainer would generate on its own; an intro page should look like it belongs with the project's other artefacts, not like a different tool made it.
+  1. Load the artifact-diagramming skill AND the artefact-conventions skill: artifact-diagramming supplies the diagramming know-how (when a diagram earns its place, the inline-SVG mechanics), artefact-conventions supplies Jason's structural/aesthetic layer (masthead, palette-via-theme-tokens, theming contract with its masthead toggle control, honesty footer). They compose; neither replaces the other. Draw the architecture diagram as inline SVG whose node and edge colours come from the same CSS custom properties as the rest of the page, so that it follows the theme toggle with no re-render and the page stays self-contained. If the session has no artifact-diagramming skill, hand-write the inline SVG to the same rule; do not pull a diagramming library from a CDN.
+  2. Per artefact-conventions Step 2: check {project_root}/docs/artefacts/ for existing artefacts. If this project already has one, read it and reuse its established palette/font-pairing/tone; an intro page should look like it belongs with the project's other artefacts.
   3. Analyse the codebase:
      - Read README.md, package.json/go.mod/Cargo.toml/pyproject.toml for identity and dependencies
      - Map top-level directory structure and entry points
@@ -30,7 +29,7 @@ argument-hint: "[focus of analysis (optional)]"
      - Skim git log for recent activity and key decisions
   4. If $ARGUMENTS contains content, treat it as a focus area and weight the analysis accordingly.
   5. Generate a visual HTML page following artifact-diagramming for the diagram, and artefact-conventions for everything else (masthead, theming, collapse and the rail at six or more sections, sourced footer):
-     - Architecture snapshot (Mermaid diagram of modules and their relationships)
+     - Architecture snapshot (inline SVG diagram of modules and their relationships)
      - Project identity: what it does, who uses it, what stage it's at
      - Mental model essentials: invariants, non-obvious coupling, naming conventions, gotchas
      - Module map with responsibilities
