@@ -14,10 +14,18 @@ that its counts are generated is actually true, rather than the hand-
 maintained numbers that caused the original drift this script exists to
 prevent.
 
+A skill set to "off" under skillOverrides in settings.json is hidden from
+Claude and the / menu, so it is left out of the three tables and their
+counts and listed under "Switched Off". settings.json is local and
+untracked: a clone without one lists every skill as active, so --check
+passes only where skillOverrides match the machine that last wrote the index.
+
 usage: gen-skills-index.py [--check]
 	--check   exit 1 if skills/README.md or README.md would change, without
-	          writing either (for CI / pre-commit use)
+	          writing either (for a local pre-commit hook; CI has no
+	          settings.json)
 """
+import json
 import sys
 import re
 from pathlib import Path
@@ -25,10 +33,12 @@ from pathlib import Path
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+SETTINGS_PATH = REPO_ROOT / "settings.json"
 SKILLS_DIR = REPO_ROOT / "skills"
 INDEX_PATH = SKILLS_DIR / "README.md"
 ROOT_README_PATH = REPO_ROOT / "README.md"
 AGENTS_DIR = REPO_ROOT / "agents"
+RULES_DIR = REPO_ROOT / "rules"
 GLOBAL_HOOKS_DIR = REPO_ROOT / "hooks"
 PROJECT_HOOKS_DIR = REPO_ROOT / ".claude" / "hooks"
 
@@ -82,6 +92,22 @@ def classify(name: str, fm: dict) -> str:
 	return "model-invocable"
 
 
+def read_switched_off(settings_path: Path) -> set[str]:
+	"""Names of the skills set to "off" under skillOverrides.
+
+	Only that one key is read. A missing or unparsable settings file switches
+	nothing off, so a clone of the repository lists every skill.
+	"""
+	try:
+		settings = json.loads(settings_path.read_text())
+	except (OSError, ValueError):
+		return set()
+	overrides = settings.get("skillOverrides") if isinstance(settings, dict) else None
+	if not isinstance(overrides, dict):
+		return set()
+	return {name for name, value in overrides.items() if value == "off"}
+
+
 def main() -> int:
 	check_only = "--check" in sys.argv
 
@@ -109,6 +135,10 @@ def main() -> int:
 	if not rows:
 		print("gen-skills-index.py: no skills found; refusing to write an empty index", file=sys.stderr)
 		return 1
+
+	switched_off = read_switched_off(SETTINGS_PATH)
+	off_rows = [r for r in rows if r["dir"] in switched_off]
+	rows = [r for r in rows if r["dir"] not in switched_off]
 
 	command_rows = [r for r in rows if r["kind"] == "command"]
 	invocable_rows = [r for r in rows if r["kind"] == "model-invocable"]
@@ -169,10 +199,23 @@ def main() -> int:
 		)
 	lines.append("")
 
+	if off_rows:
+		lines.append("---")
+		lines.append("")
+		lines.append("## Switched Off")
+		lines.append("")
+		lines.append('Still on disk, hidden from Claude and the `/` menu by `skillOverrides` set to `"off"` in `settings.json`.')
+		lines.append("")
+		lines.append("| Skill | Kind | Description |")
+		lines.append("|-------|------|-------------|")
+		for r in off_rows:
+			lines.append(f"| `{r['dir']}` | {r['kind']} | {truncate(r['description'])} |")
+		lines.append("")
+
 	new_content = "\n".join(lines).rstrip() + "\n"
 
 	root_readme_result = _sync_root_readme_counts(
-		len(command_rows), len(invocable_rows), len(role_rows), check_only
+		len(command_rows), len(invocable_rows), len(role_rows), len(off_rows), check_only
 	)
 	if root_readme_result != 0:
 		return root_readme_result
@@ -189,37 +232,51 @@ def main() -> int:
 	print(
 		f"Wrote {INDEX_PATH.relative_to(REPO_ROOT)}: "
 		f"{len(command_rows)} command, {len(invocable_rows)} model-invocable, "
-		f"{len(role_rows)} role skills."
+		f"{len(role_rows)} role skills, {len(off_rows)} switched off."
 	)
 	return 0
 
 
-def _sync_root_readme_counts(n_command: int, n_invocable: int, n_role: int, check_only: bool) -> int:
+def _sync_root_readme_counts(
+	n_command: int, n_invocable: int, n_role: int, n_off: int, check_only: bool
+) -> int:
 	"""Rewrite the marker-delimited counts table in the root README.md.
 
 	Only the block between COUNTS_START/COUNTS_END is touched; everything
 	else in README.md is hand-authored prose this script must never rewrite.
-	Agents/hooks are counted here too (by directory, not frontmatter), so the
+	Agents, rules and hooks are counted here too (by directory, not frontmatter), so the
 	whole "What's In Here" table is generated rather than hand-maintained,
 	which is what caused the original drift this script exists to prevent.
 	"""
 	n_agents = len(list(AGENTS_DIR.glob("*.md"))) if AGENTS_DIR.is_dir() else 0
+	n_rules = len(list(RULES_DIR.rglob("*.md"))) if RULES_DIR.is_dir() else 0
 	# hooks/*.sh only: hooks/pre-commit is a git dispatcher, not a Claude Code
 	# hook (see docs/reference/hooks.md), and must not be counted here.
 	n_global_hooks = len(list(GLOBAL_HOOKS_DIR.glob("*.sh"))) if GLOBAL_HOOKS_DIR.is_dir() else 0
 	n_project_hooks = len(list(PROJECT_HOOKS_DIR.glob("*.sh"))) if PROJECT_HOOKS_DIR.is_dir() else 0
 
-	block = "\n".join([
+	block_lines = [
 		COUNTS_START,
 		"| Component     | Count | What it does |",
 		"|----------------|-------|--------------|",
 		f"| **Skills (command)** | {n_command} | Slash commands you invoke (e.g. `/commit-one`) |",
 		f"| **Skills (role)**    | {n_role} | Ambient knowledge that loads automatically when relevant |",
 		f"| **Skills (model-invocable command)** | {n_invocable} | Command skills the model can also self-invoke |",
-		f"| **Agents**     | {n_agents} | Autonomous sub-processes for multi-step work |",
+	]
+	if n_off:
+		block_lines.append(
+			f"| **Skills (switched off)** | {n_off} | Still on disk, hidden by `skillOverrides` in `settings.json` |"
+		)
+	block_lines.append(f"| **Agents**     | {n_agents} | Autonomous sub-processes for multi-step work |")
+	if n_rules:
+		block_lines.append(
+			f"| **Rules**      | {n_rules} | Instructions scoped to file paths, loaded when a matching file is touched |"
+		)
+	block_lines += [
 		f"| **Hooks**      | {n_global_hooks} global + {n_project_hooks} project-level | Scripts triggered by git and session events |",
 		COUNTS_END,
-	])
+	]
+	block = "\n".join(block_lines)
 
 	if not ROOT_README_PATH.exists():
 		print(f"gen-skills-index.py: {ROOT_README_PATH} not found; skipping root README sync",

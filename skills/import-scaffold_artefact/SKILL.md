@@ -215,7 +215,7 @@ Run only the tail parts the user selected during the interview. Each sub-section
 
 **9a. Vitest test stub + fixtures**
 - Vitest is the default (natural for Svelte/Bun). Add a `module-name.test.ts` alongside one critical module (prefer an integration test on a critical path over exhaustive units).
-- Fixtures as named exports in `tests/fixtures/<module>.ts`, imported with `import * as fixtures from '../fixtures/<module>'`.
+- Fixtures as named exports in `tests/fixtures/<module>.ts`, imported as a namespace by a path relative to the test: a test at `src/lib/cart.test.ts` uses `import * as fixtures from '../../tests/fixtures/cart'`.
 - Ship a real, passing stub test (e.g. render a ported component, assert one interaction) so the harness is proven, not just present.
 
 **9b. Git init and first commit**

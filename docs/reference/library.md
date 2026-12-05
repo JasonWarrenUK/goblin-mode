@@ -44,12 +44,11 @@ Each script is the fact-gathering half of a skill: it does the part that has one
 | Script | Feeds | Does |
 |---|---|---|
 | `branch-facts.sh` | `branch-qa_review`, `branch-rename` | Emits branch-readiness facts as JSON (commit quality, diff size, naming) so the model judges from exact numbers |
-| `deps-dump.sh` | `project-investigate-deps` | Detects the package manager from lockfiles, dumps declared vs. installed vs. latest versions plus audit output in one pass |
+| `deps-dump.sh` | `project-audit_deps` | Detects the package manager from lockfiles, dumps declared vs. installed vs. latest versions plus audit output in one pass |
 | `git-doc-history.sh` | `doc-update_misc`, `doc-readme` | "What changed since this doc was last touched": one structured dump instead of several exploratory git calls |
 | `git-integrate.sh` | `git-integrate` | Mechanical merge/rebase/squash execution; the model only steps in on exit code 3 (conflicts) or to write the squash message |
 | `pr-facts.sh` | `pr-update` | PR metadata, current body, watermark and every commit since it in one dump |
 | `safe-version-next.sh` | `project-tag_version`, `pr-land` | `svu next` with a programmatic guard: never crosses 0.x → 1.x automatically, except for a renamed plugin whose `plugin.json` declares `1.0.0`; a renamed plugin continues its old name's series |
-| `config_permit.py` | `config-permit` | Deterministic half of permission-granting: the skill's `allowed-tools` is scoped to only this one script |
 | `validate_audit_findings.py` | `artefact-audit` | Schema gate for findings data: fails fast on a malformed finding instead of rendering it wrong |
 | `slop-scan.py` | `red-doc` (report mode); `hooks/commit-msg`, `pr-create`, `pr-update`, `doc-readme`, `doc-changelog` (`--strict`) | Mechanical prose scan: house-rule breaches plus rhetorical-tell candidates; `--strict` is the gate mode (house rules only, code masked, exit 1 on a hit) |
 | `skill-lint.py` | `clod-config-skill_conventions` (run by hand after editing a skill's `model` or `metadata.glyph`) | Checks every skill's glyph against its model; reports a mismatch, a glyph without a model and a model without a glyph; exit 1 on any finding |
@@ -59,7 +58,9 @@ Each script is the fact-gathering half of a skill: it does the part that has one
 | `prose-metrics.py` | goblin-seneschal's `audit-prose` (through its own copy) | House-rule breaches per day in Claude's own terminal output, from the session transcripts; `--record` keeps the trend in `state/prose-metrics.json` |
 | `prose-health.py` | goblin-seneschal's `audit-prose` (through its own copy) | PASS/WARN/FAIL per layer of the prose-gating suite (settings, style, hook, skills, frontmatter, tree scan, tests, index, output trend) |
 | `test_slop_scan.py`, `test_prose_metrics.py`, `test_commit_msg_hook.py` | none | Tests for the two scanners above and for `hooks/commit-msg`; `prose-health.py` runs all three |
-| `test_skill_lint.py` | none | Tests for `skill-lint.py`: a glyph that mirrors its model, drifts, is missing or has no model, and the quoting and comment forms of both fields |
+| `test_skill_lint.py` | none | Tests for `skill-lint.py`: a glyph that mirrors its model, drifts, is missing or has no model; also the quoting and comment forms of both fields |
+| `gen-skills-index.py` | `clod-config-skill_conventions` (run by hand after a skill is added, renamed, re-described or switched off and after a rule is added) | Rebuilds `skills/README.md` and the root README's counts table from frontmatter; reads `skillOverrides` in `settings.json` and lists switched-off skills apart |
+| `test_gen_skills_index.py` | none | Tests for `gen-skills-index.py`: which override values switch a skill off, a missing or unparsable `settings.json`, the "Switched Off" section and the counts for switched-off skills and rules |
 | `test_md_lint.py` | none | Tests for `md-lint.py`: every rule, the clean PR template and hook-mode body extraction |
 | `web/observations.py` | `web-review`, `web-check`, `web-walkthrough`; `hooks/web-signoff-guard.sh` (`guard`) | The observation store's repo side: `export` assembles the ArtifactData documents into `docs/artefacts/<task>/observations.json` and validates the store contract; `status` says what blocks sign-off; `add` appends findings where no live store exists; `guard` reads the PreToolUse payload and exits 2 on an open export, blocking `gh pr create` |
 | `web/check.py` | `web-check`, `web-walkthrough` | The mechanical half of the principles check, one subcommand per principle: export hygiene (7), capture coverage under the naming rule (8), class-name collisions with the UI library (9), wireframe tokens and callout pairing (6), the copy brief (10); `--json` prints findings as store entries |
@@ -67,7 +68,7 @@ Each script is the fact-gathering half of a skill: it does the part that has one
 | `web/open-states.ts` | `web-walkthrough` | Playwright (Node) discovery of every openable state per route and device (`details`, `aria-expanded`, `aria-haspopup`, hidden `aria-controls` targets) with the JS that reopens each under shot-scraper, and whether the toolbar the trigger sits in moved when it opened: principle 4's test. Own `package.json`, Playwright pinned to the asset toolkit's version |
 | `web/test_observations.py`, `web/test_check.py`, `web/test_walkthrough_plan.py` | none | Tests for the three Python scripts above; `fixtures/toolbar.html` is the page `open-states.ts` is run against by hand |
 
-`gen-skills-index.py` also lives here (see [Skills](skills.md#regenerating-the-index)).
+How and when to run `gen-skills-index.py`: [Skills](skills.md#regenerating-the-index).
 
 ---
 ← [Wiki home](../README.md) · [Skills](skills.md) · [Configuration](configuration.md)

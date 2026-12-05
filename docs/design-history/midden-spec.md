@@ -2,6 +2,15 @@
 
 # Midden: build spec
 
+> [!NOTE]
+> **Design history, kept as written.** This mod is being built as `goblin-archivist` in `marketplace/goblin-archivist/`. Its living spec is [`SPEC.md`](../../marketplace/goblin-archivist/SPEC.md), which records every decision since and carries a table mapping this document's terms to the archivist's. Names below are the ones in use on 2026-11-14:
+>
+> | Then | Now |
+> |---|---|
+> | Midden, `marketplace/midden/`, `/midden …` commands | `goblin-archivist`, `marketplace/goblin-archivist/` |
+> | The roadmap plugin, roadmap IDs | `goblin-scout`, which keeps a roadbook of waypoints |
+> | `mission-control` | `goblin-warband` |
+
 | Prop | Value |
 |---|---|
 | Drafted | 2026-11-14, in a cloud session with no access to the vault |

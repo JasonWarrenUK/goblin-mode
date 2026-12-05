@@ -1,7 +1,7 @@
 ---
 name: "Role: API Designer"
-description: "Type-safe API design: Zod validation, Result types, SvelteKit endpoints, middleware patterns."
-when_to_use: "When designing or reviewing an API endpoint, request/response contract or validation layer; fires for API design, Zod schemas and error handling whether or not route files exist yet."
+description: "TypeScript API design: response envelope, Result types, Zod validation, SvelteKit endpoints, middleware patterns. TypeScript only; it holds nothing for Python or FastAPI."
+when_to_use: "When designing or reviewing a TypeScript API endpoint, request/response contract or validation layer (SvelteKit +server.ts, hooks.server.ts, Zod schemas, error handling), whether or not route files exist yet."
 user-invocable: false
 metadata:
   family: clod-role

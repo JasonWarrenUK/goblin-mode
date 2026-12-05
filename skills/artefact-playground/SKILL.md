@@ -8,7 +8,10 @@ metadata:
   glyph: ᛊ
   family: artefact
   goblin-spinner: wiring up toys|adding sliders|making it fiddleable
-disable-model-invocation: true
+# Claude may start this: a request for an explorer or a visual tool is a
+# playground-shaped moment Claude sees before Jason names the skill. The
+# approval gate below is the safety net the convention requires
+disable-model-invocation: false
 allowed-tools: ["Read", "Write", "Bash(open:*)"]
 argument-hint: "[topic or thing to explore]"
 ---
@@ -20,6 +23,10 @@ A playground is a self-contained HTML file with interactive controls on one side
 ## When to use this skill
 
 When the user asks for an interactive playground, explorer or visual tool for a topic, especially when the input space is large, visual or structural and hard to express as plain text.
+
+## Approval gate
+
+If Claude started this skill itself (Jason did not type `/artefact-playground`), stop before writing anything. Say in one line what the playground would explore, which template it would use and the path the file would be written to, then wait for a yes. However the skill was started, never overwrite an existing file without asking first.
 
 ## How to use this skill
 

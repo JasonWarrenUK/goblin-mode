@@ -93,11 +93,17 @@ Where does one concern end and another begin?
 
 Given the model, where does each entity live?
 
-**Decision framework** (from data-ontologist skill):
-- **Relationships are primary concern** → Neo4j (graph)
-- **Structured, transactional entities** → PostgreSQL (relational)
-- **Flexible, nested documents** → MongoDB (document)
-- **Simple key-value** → Consider if a full database is even needed
+Ask five questions of each entity and let the answers pick the store:
+
+| Question | PostgreSQL (relational) | Neo4j (graph) | MongoDB (document) |
+|----------|-------------------------|---------------|--------------------|
+| What is the primary concern? | Structured entities: accounts, transactions, inventory, orders | Relationships: social connections, recommendations, dependency trees, path finding | Documents and content: posts, catalogues, CMS content, stored API data |
+| How stable is the schema? | Very stable: clear field types, rare changes, strong typing needed | Schema-optional: the relationships matter more than the structure | Evolving: prototyping, fields added often, records of differing shape |
+| How is the data reached? | By key or ID | By traversal: friends of friends, shortest path | By content or query: full text, filters on nested fields; also by key or ID |
+| How strong must consistency be? | Absolute: ACID, multi-step operations | Eventual is acceptable | Eventual is acceptable |
+| Is the data naturally nested? | No: flat entities, many-to-many, normalised | | Yes: posts with comments, orders with line items |
+
+**Simple key-value** → consider whether a full database is needed at all.
 
 ### Step 5: Output the Model
 
@@ -169,14 +175,14 @@ Watch for these; they usually indicate the model needs more thought:
 
 ## Integration Points
 
-### With clod-role-data_ontologist
-Domain modeller identifies *what* exists and how it connects. clod-role-data_ontologist decides *where* it lives and how to query it.
+### With the data ontologist's detail files
+The store-choice table in Step 4 came from `clod-role-data_ontologist`, which is switched off. Its worked splits, cross-store integration patterns and migration notes are still on disk in `~/.claude/skills/clod-role-data_ontologist/`; read them when a design spans more than one store.
 
 ### With implementation-planner
 The domain model feeds directly into the implementation plan. Model first, plan second, build third.
 
-### With clod-lens-ethics
-Certain domain entities (user data, tracking, notifications) trigger ethical review. If the model includes personal data or behavioural tracking, flag it.
+### With design-reviewer
+Certain domain entities (user data, tracking, notifications) trigger ethical review. If the model includes personal data or behavioural tracking, flag it; the design-reviewer agent carries the ethics checks.
 
 ### With clod-lens-scope
 A domain model often reveals more complexity than expected. Scope coach helps cut back to what's essential for the first iteration.

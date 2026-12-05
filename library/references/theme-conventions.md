@@ -66,7 +66,7 @@ Each target file has `family`, `target`, `extends` (the core file name), `ration
 | `card` | colours, fonts, sizes for the satori card template | asset-card | JSON (read by `card.ts`) |
 | `frame` | gradient, chrome, margin, radius, shadow | asset-shot, asset-pdf | JSON (read by `frame.ts`) |
 | `ghostty` | terminal-config theme file keys | terminal-config `_apply_theme` | key/value file |
-| `tui` | lipgloss/OpenTUI style map | clod-stack-opentui, Charm apps | JSON |
+| `tui` | lipgloss style map | Charm apps | JSON |
 
 Adding a target type is `theme-target`'s job: template, mapping row here, emitter case.
 

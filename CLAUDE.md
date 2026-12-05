@@ -2,7 +2,7 @@
 
 | Prop    | Value |
 |---------|-------|
-| Updated | 2026-11-14 |
+| Updated | 2026-11-30 |
 
 Reference detail lives in `~/.claude/library/references/`:
 
@@ -31,7 +31,7 @@ TypeScript first, then JavaScript, Python, Go. Svelte 5 and SvelteKit 2 for fron
 
 1. **Em-dashes:** Absolutely no em-dashes under any circumstances. Replace with a colon, semicolon, comma or restructure.
 2. **No contrastive couplets:** No "it's not x; it's y", "not X but Y", "less about X, more about Y". State the point directly.
-3. **No sycophancy:** No "Great question!" No hedging. Direct answers only.
+3. **No sycophancy:** No "Great question!" No hedging. Direct answers only. No recap of finished work and no sign-off line.
 4. **No Oxford commas.**
 5. **No vague competence claims or undefended preferences.** Only include what can be said with conviction.
 
@@ -59,6 +59,13 @@ If unsure: <https://www.oxfordlearnersdictionaries.com>
 6. Conviction without performance. State opinions inline; don't build to them or defend them pre-emptively.
 7. Lead with specifics; never open with generic framing.
 8. Vary punctuation; no run of three sentences with the same shape.
+9. Lead with the action. If the answer is a command, a path or a snippet, it goes first.
+10. Number any task of more than one step: one bounded action per step, in the fewest steps that work.
+11. On multi-step work, say where we are every turn ("Step 3 of 5 done: schema updated. Next: backfill"). Nothing off-screen is remembered; never ask me to keep something in mind.
+12. One issue at a time. Finish the first, then offer the second as a separate question at the end.
+13. Say what now works and how to try it. An error report gives the location, the cause and the fix.
+14. When anything is left open, end on one next action small enough to start now.
+15. After three rounds of "still broken", stop changing code. Name the assumption that might be wrong and ask one diagnostic question.
 
 These apply to every token of output: terminal chatter, commit messages and PR bodies included, not only prose tasks.
 
@@ -135,6 +142,7 @@ Clear, semantic names (`authenticatedUserId`, `calculateMonthlyRevenue`), never 
 - Avoid `any`; use `unknown` when type is uncertain
 - Explicit return types on exported functions
 - Use discriminated unions
+- Before designing or changing an API endpoint or its request/response contract, load the `clod-role-api_designer` skill
 
 ### 7.4. Code Style
 
@@ -227,6 +235,8 @@ Handled by the `pr-create`, `pr-update`, `pr-handle_review` and `pr-land` skills
 ## 10. Database
 
 Write SQL to a `.sql` file and execute it rather than inline shell with escaped quotes.
+
+Before writing a schema, a migration or a new entity, load the `clod-role-domain_modeller` skill and map the model first.
 
 ## 11. Documentation
 
