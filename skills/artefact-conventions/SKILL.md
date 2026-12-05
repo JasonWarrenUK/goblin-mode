@@ -6,7 +6,7 @@ disable-model-invocation: false # the trigger moment (about to write an artefact
 metadata:
   family: artefact
   goblin-spinner: minding the rules|checking the honesty|straightening frames
-allowed-tools: ["Read", "Glob", "Grep", "Write", "AskUserQuestion"]
+allowed-tools: ["Read", "Glob", "Grep", "Write", "Bash(find *)", "AskUserQuestion"]
 ---
 
 # Artefact design conventions
@@ -18,8 +18,8 @@ time. The full ruleset lives in
 `~/.claude/library/references/artefact-conventions.md`; this skill is the
 procedure that gets it applied.
 
-**Announce at start** (briefly, not a whole paragraph): which artefact
-you're about to write and where.
+**Announce at start** (briefly, one or two lines): which artefact you're
+about to write, its intent (see the reference's Intent section) and where.
 
 ## Step 1: Location, always
 
@@ -93,9 +93,10 @@ Cover:
   but ask rather than default silently. **Offer from Jason's shortlist
   first** (below); reach outside it only when none of the five suit the
   artefact's mood, and say why.
-- **Tone**: reference/data page, narrative piece or something between; this
-  determines whether Step 3's honesty rule expresses as status chips or a
-  footnote (see the reference doc).
+- **Intent**: only if the request leaves it unclear which of the
+  reference's six intents this page serves. Intent is per artefact, so this
+  answer is never written into the project's mapping notes; it decides
+  structure for this page alone.
 
 Once agreed, **write the outcome into the CSS as explicit mapping-notes
 comments**, the way `site/assets/site.css` does:
@@ -137,13 +138,19 @@ page before letting it near a paragraph.
 
 ## Step 3: Apply the shared rules
 
-Read `~/.claude/library/references/artefact-conventions.md` in full and
-apply: masthead structure, theme-sourced semantic palette (this project's own
-mapping from Step 2/2b), the three-state theming contract and its toggle
-control, typography pairing, the collapsibility threshold, the
-epistemic-honesty rule (structural marking, never hedging prose) and the
-technical-hygiene list (self-contained, `overflow-x` scrollers,
-`tabular-nums`, British spelling).
+Read `~/.claude/library/references/artefact-conventions.md` in full. Name
+the intent first: its row in the Intent table says which of the rules below
+this page keeps, bends or switches off. Tick a switched-off item as not
+applicable, so the omission is visible. Intent never changes the aesthetic
+carried over from Step 2/2b.
+
+Then apply: masthead structure and breakpoint, theme-sourced semantic
+palette (this project's own mapping from Step 2/2b), the three-state theming
+contract and its toggle control, typography pairing, the six-section
+threshold for collapse, subgrouping and the rail, the fixed rules
+(statlines, no audience names, no reading instructions, Title Case headings,
+slugs), the epistemic-honesty rule (structural marking, never hedging prose)
+and the technical-hygiene list.
 
 For a claude.ai/Cowork `Artifact` publish specifically: this skill's rules
 are additive to Anthropic's built-in `artifact-design` /
@@ -151,16 +158,23 @@ are additive to Anthropic's built-in `artifact-design` /
 favicon, CSP self-containment and runtime capabilities stay owned by those.
 Load both.
 
-- [ ] Masthead present (or deliberately compressed for a short narrative piece)
-- [ ] Palette routes through theme tokens via semantic aliases only (exception: a wireframe or mock of the product's own interface uses the product's tokens; see the reference's Palette section)
+- [ ] Intent named and announced; items its row switches off ticked as not applicable
+- [ ] Masthead present in the shape the intent's row gives it; wraps at the masthead breakpoint (760px unless the project names its own)
+- [ ] Palette routes through theme tokens via semantic aliases only (exception: the proposal-mock intent uses the product's tokens; see the reference's Palette section)
 - [ ] If the artefact documents a skill, its hue is keyed to that skill's `metadata.family`, reusing an established family mapping where one exists; a cross-family index takes no hue of its own
-- [ ] Three-state theming contract present, or single-look justified explicitly
+- [ ] Three-state theming contract present, or single-look justified explicitly in the page's own text
 - [ ] Toggle control present (light/system/dark, masthead-anchored, persisted) on every pathway except an `Artifact` publish, which relies on the host's own control
 - [ ] Any JS-rendered diagram follows the theme (CSS-variable-driven, or re-rendered on both `matchMedia` change and `data-theme` mutation)
-- [ ] Collapsibility applied if past the threshold
-- [ ] Table of contents added if past the threshold, in a closed `<details>` or its own sticky sidebar
-- [ ] Honesty rule expressed structurally, not as hedging prose
-- [ ] Self-contained; `overflow-x` scrollers on wide content; British spelling
+- [ ] Under six `h2` sections: linear, open, no rail
+- [ ] Six or more: collapsed and closed by default, subgrouped by strand with visible contrast, roughly 200 to 400 words each, sticky sidebar TOC (inline closed `<details>` only when the sidebar is busy)
+- [ ] Any TOC links `h2`s by default and earns its space
+- [ ] Meta-strip carries only metrics about the subject, none about Jason's own usage
+- [ ] No audience names anywhere, publish description included (search for the recipient's first name)
+- [ ] No sentence about the page itself, its sections or the reader's next click (chip legend and sources list exempt)
+- [ ] Every heading in Title Case
+- [ ] Slug does not repeat its collection directory
+- [ ] Honesty rule expressed structurally: chips or footnote per intent, absent values marked, sources list collapsed, no disclaimer prose in footer or body
+- [ ] Self-contained; `overflow-x` scrollers on wide content; `tabular-nums` on numeric data; British spelling, no em dashes
 
 ## Step 4: Write
 
