@@ -5,6 +5,37 @@ All notable changes to this project are documented here, newest first.
 
 ## [Unreleased]
 
+## [13.0.0] - 2026-12-05
+
+### Breaking
+
+- `/do-minima` and the `clod-lens-empathy`, `clod-lens-ethics` and `clod-stack-opentui` skills are removed. The `design-reviewer` agent now carries the walk-through questions, the contrast floor and the ethics severity tiers from the two lenses; the other two have no replacement.
+
+### Added
+
+- Path-scoped rules in `rules/`: touching an API route, a test or a schema file loads the matching role skill.
+- Seven reply-shape guidelines in `CLAUDE.md` section 3.3, kept from the uninstalled `i-have-adhd` plugin.
+- `pr-readiness.py` gives `pr-land` one verdict on a PR's checks and reviews. Each check is judged by its newest run that was not skipped, so an old cancelled run no longer blocks a landing. A change request stops blocking once another owner, member or collaborator approves newer commits, and `pr-land` asks a separate yes before dismissing it.
+- `pr-create` and `pr-update` meet a project's own rules for a PR's title, description and labels.
+- Switched-off skills get their own heading in the skills index; they used to be listed as active.
+- Claude can start `artefact-playground`, behind an approval gate.
+- An Intent section in the artefact conventions: six kinds of page (reference, decision, teaching, tool, proposal mock and live dashboard) and which structural rules each keeps, bends or switches off.
+
+### Changed
+
+- Artefact pages collapse and subgroup their sections and gain the sidebar rail at six `h2` sections; the old threshold was roughly four.
+- `clod-role-domain_modeller` takes the store-choice table and `implementation-planner` preloads it. `clod-stack-cypher` is cut to conventions and gotchas.
+
+### Fixed
+
+- `artefact-intro` and `artefact-audit` no longer depend on the uninstalled `visual-explainer` plugin; the audit had been reading two files that no longer existed.
+- `branch-worktree` can enter a sibling worktree on a session's first move, and reuses a stack layer's existing worktree instead of making a second.
+- `session-orchestrator` reads the roadbook, falling back to the old roadmap file.
+- Branch facts and the pending-bump note report the guarded next tag, so a 0.x branch with a breaking change no longer shows v1.0.0.
+- `goblin-warband`'s spoils page and PR watcher judge each check by its newest run, so an old cancelled run no longer marks a PR as failing.
+- `goblin-scout` 3.0.1: milestone and gate chips are legible in the chart.
+- The testing guidance gives the fixture import path relative to the test.
+
 ## [12.2.0] - 2026-11-23
 
 ### Added
