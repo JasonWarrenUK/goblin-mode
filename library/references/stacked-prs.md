@@ -48,34 +48,44 @@ case.
 ## CLI: `gh stack`
 
 Installed with `gh extension install github/gh-stack` (gh ≥ 2.90 per the
-quickstart; no extension version is pinned). Verified against `gh stack <command> --help`, which wins over
+quickstart; no extension version is pinned; v0.3.0 on this machine since
+2026-12-08). Verified against `gh stack <command> --help`, which wins over
 any command detail on this page: the extension is pre-1.0 and its flags move.
 GitHub also publishes a `gh-stack` agent skill (`github/gh-stack`, `skills/gh-stack`)
-covering exit codes and recovery; this page records only what a project decides
-on top of the commands and what the script below reads.
+covering exit codes and recovery, installed at user scope at the release matching
+`gh stack --version`:
+`gh skill install github/gh-stack gh-stack --agent claude-code --scope user --pin v<version>`.
+After `gh extension upgrade stack`, run it again with `--force`: without it the
+install refuses with `skills already installed` and the old release stays. The
+skill's `github-pinned` frontmatter says which release is installed. This page
+records only what a project decides on top of the commands and what the script
+below reads.
 
 | Command | Does |
 |---|---|
 | `gh stack init [-b <trunk>] [branches...]` | start a stack; existing branches become layers, missing ones are created. **Adopting an existing chain** is `gh stack init <bottom> <middle> <top>`, one shot; it writes local tracking only, and a second run answers `branch "<bottom>" already exists in a stack`, which means the first run worked. Prefer `gh stack link` when the PRs already exist and no local tracking is wanted |
 | `gh stack add <branch>` | new branch on top of the current stack; opens no editor and carries uncommitted changes over. **`-m` creates a commit, so on a clean tree `add -m` dies with `nothing to commit`** (verified on v0.1.0). **`-A`/`-u` without `-m` opens an editor: never.** |
-| `gh stack submit [--auto] [--open]` | push all layers, create missing PRs, update bases, link the stack. Non-interactive implies `--auto`, and **new PRs are drafts unless `--open`**; `--open` also flips *existing* draft layers to ready, so leave it off when linking PRs that are drafts on purpose. With every layer already a PR it links them and opens no editor (verified on chirpdb #191). Run it from a layer, not the trunk: from `main` it fails with `branch "main" belongs to multiple stacks` whenever a stale stack shares the trunk |
+| `gh stack submit [--auto] [--open]` | push all layers (one atomic push from v0.3.0, `--no-atomic` to opt out; before that one branch at a time), create missing PRs, update bases, link the stack. Non-interactive implies `--auto`, and **new PRs are drafts unless `--open`**; `--open` also flips *existing* draft layers to ready, so leave it off when linking PRs that are drafts on purpose. With every layer already a PR it links them and opens no editor (verified on chirpdb #191). Run it from a layer, not the trunk: from `main` it fails with `branch "main" belongs to multiple stacks` whenever a stale stack shares the trunk |
 | `gh stack link <stack#\|branch-or-pr> <branch-or-pr>...` | build or extend a stack on GitHub from PRs and/or branches given bottom-to-top, no local tracking needed. A **stack number** first argument appends the rest to the top of that stack |
 | `gh stack view [--json]` | layers, order, PR links (✓ merged, ◎ queued, ○ open, ⚠ needs rebase). Needs local tracking: exits 2 in a checkout that does not track the stack |
 | `gh stack checkout <stack# \| pr# \| url \| branch>` | check a stack out; given a PR it can find the stack on GitHub and set up tracking. Fails with `pathspec '<branch>' did not match` when a tracked layer's local branch has been deleted (a pruned worktree takes its branch with it) |
 | `gh stack rebase [--upstack\|--downstack] [--continue\|--abort]` | cascading rebase, each layer onto the one below |
-| `gh stack push` | push all active layers (`--force-with-lease` per branch, not atomic); merged and queued layers are skipped |
-| `gh stack sync [--prune]` | fetch, fast-forward trunk, cascade-rebase (when trunk moved, a layer was fast-forwarded or a layer no longer contains its parent), push every active layer `--atomic`, adding `--force-with-lease` only when the rebase ran, sync PR state. When the local and remote *stacks* have diverged (membership or order, not a single layer's commits) and the shell is non-interactive it changes nothing and **exits 0 printing `Sync aborted`**, so check the output, never the exit code alone. A rejected push is a warning too: it prints `Push failed` and still exits 0 ending `Stack synced` or `Branches synced`. A layer behind its remote is fast-forwarded (which itself triggers the rebase); one merely ahead has its extra local commits pushed; a layer with commits on both sides is skipped by the fast-forward pass, so after a rebase it is force-pushed over the remote-only commit and without one the atomic push is rejected (read from gh-stack v0.2.1 source, not run); never opens PRs. `--prune` deletes local branches whose PRs merged, **in the current stack only**; a stale stack elsewhere in tracking is `unstack`'s job |
+| `gh stack push` | push all active layers with `--force-with-lease` per branch; merged and queued layers are skipped. From v0.3.0 the push is atomic (every layer updates or none does; `--no-atomic` or `GH_STACK_NO_ATOMIC=1` opts out). Up to v0.2.1 it was not: a rejected layer left the others pushed |
+| `gh stack sync [--prune]` | fetch, fast-forward trunk, cascade-rebase (when trunk moved, a layer was fast-forwarded or a layer no longer contains its parent), push every active layer `--atomic`, adding `--force-with-lease` only when the rebase ran, sync PR state. When the local and remote *stacks* have diverged (membership or order, not a single layer's commits) and the shell is non-interactive it changes nothing and **exits 0 printing `Sync aborted`**, so check the output, never the exit code alone. A rejected push is a warning too: it prints `Push failed` and still exits 0 ending `Stack synced` or `Branches synced`, with the layers rebased locally and the remote unchanged. Every later `sync` finds nothing to rebase, so it pushes without the lease, fails the same way and exits 0 again; the retry is `gh stack push`, which the output names (reproduced on v0.3.0, 2026-12-08). From v0.3.0, when GitHub has retargeted the stack's base (the old base branch was deleted), `sync` and `rebase` rebase onto the new one; if the old base never merged they refuse non-interactively with `rerun with --accept-base-change`, and that flag drops the old base's commits from the stack. Never pass it unless the user asked for it. A layer behind its remote is fast-forwarded (which itself triggers the rebase); one merely ahead has its extra local commits pushed; a layer with commits on both sides is skipped by the fast-forward pass, so after a rebase it is force-pushed over the remote-only commit and without one the atomic push is rejected (read from gh-stack v0.2.1 source, not run); never opens PRs. `--prune` deletes local branches whose PRs merged, **in the current stack only**; a stale stack elsewhere in tracking is `unstack`'s job |
 | `gh stack merge <pr#> --merge` | **the only safe merge form.** Merges that PR and every unmerged layer below it, all or nothing. Takes a stack number or a PR number (never a URL); a bare number is tried as a stack number first. **With no argument, a stack number, or in a shell with no terminal, it merges the whole named set without prompting.** A merge queue on the base branch takes the stack instead. `--yes` is implied without a terminal and `--merge` pins the method (the no-squash rule in `pr-land`); GitHub's own skill shows `merge <pr#> --yes` and so reuses the last-used method |
 | `gh stack modify [--continue\|--abort]` | **full-screen interactive editor: Claude cannot drive it.** To restructure, unstack and `init` again, or ask the user |
 | `gh stack unstack [<stack#>] [--local]` | dissolve the stack (alias `delete`); queued or auto-merge PRs stay stacked. `unstack <n> --local` drops only the local tracking entry, which is the fix for a stale stack whose PRs have all merged: it needs no checkout, and `checkout <n>` cannot reach a stack whose branches are gone |
 | `gh stack up / down / top / bottom / trunk` | navigate layers (`switch` is interactive: never) |
 
-Useful exit codes: 2 not in a stack, 3 rebase conflict, 6 branch is in more than
-one stack, 8 stack locked by another process, 9 stacked PRs not enabled. The
-multi-stack refusal (usually the checked-out branch being the trunk of several
-stacks) is exit 6 from `view` but exit 2 from `sync`, `rebase` and `up` in a
-non-interactive shell on v0.1.0, so match the `belongs to multiple stacks` text.
-The fix is `gh stack checkout <a branch unique to the intended stack>`.
+Exit codes are not in `--help`; the full table and each code's recovery are in
+GitHub's skill. The error text names the recovery on its own for the cases the
+skills here handle: `another process is currently editing the stack` (locked,
+wait and retry; never delete a lock file), `belongs to multiple stacks` and the
+sync conflict's `gh stack rebase` hint. The multi-stack refusal (usually the
+checked-out branch being the trunk of several stacks) exits 6 from `view`,
+`sync`, `rebase` and `up` on v0.3.0; v0.1.0 gave 2 from all but `view`, so match
+the `belongs to multiple stacks` text rather than the code. The fix is
+`gh stack checkout <a branch unique to the intended stack>`.
 
 For PRs created by other means (e.g. `pr-create`): create the child PR with
 `--base <parent-branch>`, then `gh stack link <stack#> <new-pr>` to append it to
@@ -114,7 +124,9 @@ and reads both locations, counting only the one that version reads from the
 current checkout (`gh_stack_version`, `tracking_files` and a per-stack `active`
 in its JSON); the other file's stacks are listed as not read from here. The
 extension is installed once per machine, so every repo on it sees the same
-version; a project's vendored `gh-stack` skill may pin another.
+version. A project that still vendors GitHub's skill under `.claude/skills/gh-stack/`
+is shadowed by the personal one: a personal skill wins over a project skill of
+the same name.
 `sync`, `rebase`, `up`, `down`, `top` and `view` need the current branch in it;
 `link` and `merge` do not.
 
@@ -192,14 +204,17 @@ pre-rebase state.
 
 ## Worktrees: one per stack
 
-Git checks a branch out in one place only, and every `gh stack` navigation or
-rebase is a `git checkout` of each layer in turn inside one working tree. A
-layer checked out in another worktree makes `up`, `down`, `top`, `rebase` and
-`sync` fail on it. Claude Code's worktree isolation adds the other half: from
-inside a worktree it refuses `git -C <other worktree>` and any command it
-cannot verify stays put, so touching a sibling worktree means leaving this one.
-Three layers in three worktrees therefore cost three `EnterWorktree` moves and
-three hand merges (chirpdb, 2026-10-21).
+Git checks a branch out in one place only. On v0.1.x every `gh stack`
+navigation or rebase was a `git checkout` of each layer in turn, so a layer
+checked out in another worktree made `up`, `down`, `top`, `rebase` and `sync`
+fail on it. From v0.2.0 `rebase` and `sync` rebase a layer held by another clean
+worktree in place (reproduced on v0.3.0, 2026-12-08), while `up`/`down` still
+refuse it (exit 5, `already checked out in another worktree`) and
+`--print-path` prints that worktree's path instead. Claude Code's worktree
+isolation is the part that has not changed: from inside a worktree it refuses
+`git -C <other worktree>` and any command it cannot verify stays put, so editing
+a layer in a sibling worktree means leaving this one. Three layers in three
+worktrees therefore cost three `EnterWorktree` moves (chirpdb, 2026-10-21).
 
 So: **one worktree per stack**, named for the stack or its bottom branch, and
 `gh stack up`/`down` to move between layers inside it. `branch-worktree new` on
