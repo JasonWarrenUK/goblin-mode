@@ -3727,7 +3727,21 @@ class Dashboard(unittest.TestCase):
         self.box.mc("join", session="crew-1", cwd=self.box.worktree)
         self.box.mc("report", "--state", "pr-ready", "--pr", "161", session="crew-1", cwd=self.box.worktree)
         self.box.mc("dashboard")
-        self.assertIn("#161", (self.dir / "dashboard.html").read_text())
+        page = (self.dir / "dashboard.html").read_text()
+        self.assertIn("#161", page)
+        # drawn under the raider's own task, not filed outside the raid by the ignore's empty task
+        self.assertNotIn("Outside the raid", page)
+
+    def test_a_finished_raiders_pr_stays_hidden_once_ignored(self):
+        base = {"state": "OPEN", "review_decision": "", "requested": [], "changes_requested_by": [], "approved_by": [], "base": "main",
+                "head": "abc", "head_branch": "feat/a", "mergeable": "MERGEABLE", "draft": False, "checks": "good", "title": "t", "author": "jw"}
+        self.seed_facts(n161=base)
+        self.box.mc("join", session="crew-1", cwd=self.box.worktree)
+        self.box.mc("report", "--state", "pr-ready", "--pr", "161", session="crew-1", cwd=self.box.worktree)
+        self.box.mc("report", "--state", "done", session="crew-1", cwd=self.box.worktree)
+        self.box.mc("prs", "ignore", "161", session="coord-1")
+        self.box.mc("dashboard")
+        self.assertNotIn("#161", (self.dir / "dashboard.html").read_text())
 
     def test_a_question_shows_on_its_prs_line(self):
         base = {"state": "OPEN", "review_decision": "", "requested": ["max"], "changes_requested_by": [], "approved_by": [], "base": "main",

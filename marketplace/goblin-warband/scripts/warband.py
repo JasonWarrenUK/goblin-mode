@@ -3622,10 +3622,17 @@ def dashboard_model(ledger: Ledger, run: dict) -> dict:
     by_task = {row.get("task"): row for row in sessions.values() if row.get("task")}
     recorded = ledger.prs()
     rows = {n: r for n, r in recorded.items() if not r.get("ignored")}
-    # a live raider reporting a PR outranks an ignore: the recorded row (its group, its pin) is drawn when there is one
+    # a working raider reporting a PR outranks an ignore; a finished or retired one does not. The recorded row (its group,
+    # its pin) is drawn when there is one, with the raider's task filled in where the ignore left it empty
     for row in sessions.values():
-        if row.get("pr") and int(row["pr"]) not in rows:
-            rows[int(row["pr"])] = recorded.get(int(row["pr"])) or {"number": int(row["pr"]), "task": row.get("task"), "group": None}
+        if not row.get("pr") or int(row["pr"]) in rows:
+            continue
+        number = int(row["pr"])
+        working = row.get("state") != "done" and not row.get("retired")
+        if number in recorded and not working:
+            continue
+        kept = recorded.get(number) or {"number": number, "group": None}
+        rows[number] = {**kept, "task": kept.get("task") or row.get("task")}
     facts, oldest = cached_facts(ledger, set(rows))
     # the PRs a hold waits on lend their state to the hold and nothing else: kept out of `facts`, they are never drawn and never taken for a stack's layer
     lift_facts, _ = cached_facts(ledger, hold_lift_prs(rows) - set(rows))
