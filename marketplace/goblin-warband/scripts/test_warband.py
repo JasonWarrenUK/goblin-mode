@@ -3703,6 +3703,9 @@ class Dashboard(unittest.TestCase):
         base = {"state": "OPEN", "review_decision": "", "requested": [], "changes_requested_by": [], "approved_by": [], "base": "main",
                 "head": "abc", "head_branch": "feat/a", "mergeable": "MERGEABLE", "draft": False, "checks": "good", "title": "t", "author": "jw"}
         self.seed_facts(n161=base, n162={**base, "head_branch": "feat/b", "head": "def"})
+        # drawn first, so the check after the ignore proves the ignore hid it
+        self.box.mc("prs", "add", "161", "--task", "T", session="coord-1")
+        self.assertIn("#161", (self.dir / "dashboard.html").read_text())
         self.box.mc("prs", "ignore", "161", session="coord-1")
         self.box.mc("prs", "ignore", "162", session="coord-1")
         self.assertNotIn("#161", (self.dir / "dashboard.html").read_text())
