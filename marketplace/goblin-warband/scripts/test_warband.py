@@ -3739,6 +3739,8 @@ class Dashboard(unittest.TestCase):
         self.box.mc("join", session="crew-1", cwd=self.box.worktree)
         self.box.mc("report", "--state", "pr-ready", "--pr", "161", session="crew-1", cwd=self.box.worktree)
         self.box.mc("report", "--state", "done", session="crew-1", cwd=self.box.worktree)
+        self.box.mc("dashboard")
+        self.assertIn("#161", (self.dir / "dashboard.html").read_text())
         self.box.mc("prs", "ignore", "161", session="coord-1")
         self.box.mc("dashboard")
         self.assertNotIn("#161", (self.dir / "dashboard.html").read_text())
