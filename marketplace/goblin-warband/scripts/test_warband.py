@@ -3765,6 +3765,16 @@ class Dashboard(unittest.TestCase):
         self.assertEqual([m["number"] for m in out["mine"]], [272])
         self.assertEqual(out["totals"]["open"], 1, "the PR a hold waits on is read, never drawn as a row")
 
+    def test_a_hold_on_an_ignored_pr_a_raider_reports_still_lifts(self):
+        self.seed_facts(n272=self.READY, n500={**self.READY, "state": "MERGED", "head_branch": "colleague/x", "head": "zzz"})
+        self.box.mc("prs", "hold", "272", "--text", "after the auth change", "--lifts-on-pr", "500", session="coord-1")
+        self.box.mc("prs", "ignore", "272", session="coord-1")
+        self.box.mc("join", session="crew-1", cwd=self.box.worktree)
+        self.box.mc("report", "--state", "pr-ready", "--pr", "272", session="crew-1", cwd=self.box.worktree)
+        out = json.loads(self.box.mc("--json", "dashboard").stdout)
+        self.assertEqual(out["totals"]["held"], 0)
+        self.assertEqual(out["totals"]["open"], 1)
+
     def test_the_pr_a_hold_waits_on_is_never_taken_for_a_layer_below_another_row(self):
         # #11 is based on the colleague's branch; #500 is that branch's PR, read only because #10's hold names it
         self.seed_facts(n10=self.READY, n11={**self.READY, "head": "def", "head_branch": "feat/b", "base": "colleague/x"},
