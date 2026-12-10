@@ -2,7 +2,7 @@
 
 | Prop    | Value |
 |---------|-------|
-| Updated | 2026-11-30 |
+| Updated | 2026-12-10 |
 
 Reference detail lives in `~/.claude/library/references/`:
 
@@ -117,6 +117,8 @@ Never commit code that hasn't been verified:
 - New features: test manually or run automated tests
 - Bug fixes: verify the fix resolves the issue
 - Refactors: ensure behaviour unchanged
+
+Whenever screenshots are taken (as proof of a fix or otherwise), always show them to me: open the folder or the images with `open` in the same turn. Listing paths is not showing.
 
 ---
 
