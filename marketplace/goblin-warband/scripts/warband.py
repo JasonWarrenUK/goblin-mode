@@ -3490,6 +3490,8 @@ def prs_locked(args, ledger: Ledger) -> int:
         task = args.task or (own or {}).get("task") if args.action == "add" else args.task
         if task and task not in plan:
             raise Refusal(f"{task} is not in the raiders' plan: {', '.join(plan) or 'none'}")
+        # adopting or pinning a PR says it is wanted, so an earlier ignore no longer holds
+        row.pop("ignored", None)
         if task:
             row["task"] = task
         row.setdefault("task", None)
@@ -3620,9 +3622,10 @@ def dashboard_model(ledger: Ledger, run: dict) -> dict:
     by_task = {row.get("task"): row for row in sessions.values() if row.get("task")}
     recorded = ledger.prs()
     rows = {n: r for n, r in recorded.items() if not r.get("ignored")}
+    # a live raider reporting a PR outranks an ignore: the recorded row (its group, its pin) is drawn when there is one
     for row in sessions.values():
-        if row.get("pr") and int(row["pr"]) not in recorded:
-            rows[int(row["pr"])] = {"number": int(row["pr"]), "task": row.get("task"), "group": None}
+        if row.get("pr") and int(row["pr"]) not in rows:
+            rows[int(row["pr"])] = recorded.get(int(row["pr"])) or {"number": int(row["pr"]), "task": row.get("task"), "group": None}
     facts, oldest = cached_facts(ledger, set(rows))
     # the PRs a hold waits on lend their state to the hold and nothing else: kept out of `facts`, they are never drawn and never taken for a stack's layer
     lift_facts, _ = cached_facts(ledger, hold_lift_prs(rows) - set(rows))

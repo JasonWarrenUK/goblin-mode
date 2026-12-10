@@ -3699,6 +3699,33 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(status["prs"]["mine"][0]["number"], 7)
         self.assertIn('<span class="name">New Zealand</span>', (self.dir / "dashboard.html").read_text())
 
+    def test_adding_or_pinning_an_ignored_pr_lifts_the_ignore(self):
+        base = {"state": "OPEN", "review_decision": "", "requested": [], "changes_requested_by": [], "approved_by": [], "base": "main",
+                "head": "abc", "head_branch": "feat/a", "mergeable": "MERGEABLE", "draft": False, "checks": "good", "title": "t", "author": "jw"}
+        self.seed_facts(n161=base, n162={**base, "head_branch": "feat/b", "head": "def"})
+        self.box.mc("prs", "ignore", "161", session="coord-1")
+        self.box.mc("prs", "ignore", "162", session="coord-1")
+        self.assertNotIn("#161", (self.dir / "dashboard.html").read_text())
+        self.box.mc("prs", "add", "161", "--task", "T", session="coord-1")
+        self.box.mc("prs", "pin", "162", "--group", "Graph readability", session="coord-1")
+        rows = {r["number"]: r for r in json.loads(self.box.mc("--json", "prs", "list").stdout)}
+        self.assertNotIn("ignored", rows[161])
+        self.assertNotIn("ignored", rows[162])
+        page = (self.dir / "dashboard.html").read_text()
+        self.assertIn("#161", page)
+        self.assertIn("#162", page)
+        self.assertIn("Graph readability", page)
+
+    def test_a_raiders_reported_pr_is_drawn_even_when_recorded_as_ignored(self):
+        base = {"state": "OPEN", "review_decision": "", "requested": [], "changes_requested_by": [], "approved_by": [], "base": "main",
+                "head": "abc", "head_branch": "feat/a", "mergeable": "MERGEABLE", "draft": False, "checks": "good", "title": "t", "author": "jw"}
+        self.seed_facts(n161=base)
+        self.box.mc("prs", "ignore", "161", session="coord-1")
+        self.box.mc("join", session="crew-1", cwd=self.box.worktree)
+        self.box.mc("report", "--state", "pr-ready", "--pr", "161", session="crew-1", cwd=self.box.worktree)
+        self.box.mc("dashboard")
+        self.assertIn("#161", (self.dir / "dashboard.html").read_text())
+
     def test_a_question_shows_on_its_prs_line(self):
         base = {"state": "OPEN", "review_decision": "", "requested": ["max"], "changes_requested_by": [], "approved_by": [], "base": "main",
                 "head": "abc", "head_branch": "feat/a", "mergeable": "MERGEABLE", "draft": False, "checks": "good", "title": "t", "author": "jw"}
