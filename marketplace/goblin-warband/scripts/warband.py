@@ -542,10 +542,9 @@ def crew_for(run: dict, cwd: str | None, session_id: str | None, sessions: dict[
     for entry in run.get("crew", []):
         if row and (entry.get("task") == row.get("task") or (entry.get("worktree") and row.get("worktree") and same_path(entry["worktree"], row["worktree"]))):
             return entry
-    for entry in run.get("crew", []):
-        if inside(cwd, entry.get("worktree")):
-            return entry
-    return None
+    # the deepest worktree wins: a raider planned on the main checkout contains every worktree under it, so first-match would claim them all
+    matches = [entry for entry in run.get("crew", []) if inside(cwd, entry.get("worktree"))]
+    return max(matches, key=lambda entry: len(Path(entry["worktree"]).resolve().parts), default=None)
 
 
 # ---------------------------------------------------------------- command parsing and gates
