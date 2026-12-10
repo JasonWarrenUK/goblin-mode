@@ -3743,6 +3743,22 @@ class Dashboard(unittest.TestCase):
         self.box.mc("dashboard")
         self.assertNotIn("#161", (self.dir / "dashboard.html").read_text())
 
+    def test_a_working_raider_outranks_a_finished_one_on_the_same_unrecorded_pr(self):
+        base = {"state": "OPEN", "review_decision": "", "requested": [], "changes_requested_by": [], "approved_by": [], "base": "main",
+                "head": "abc", "head_branch": "feat/a", "mergeable": "MERGEABLE", "draft": False, "checks": "good", "title": "t", "author": "jw"}
+        self.box.mc("crew", "add", "--task", "U", "--branch", "feat/u", "--worktree", str(self.box.repo), session="coord-1")
+        self.seed_facts(n161=base)
+        # session files are read in name order, so the finished raider comes first
+        self.box.mc("join", "--task", "U", session="a-done", cwd=self.box.repo)
+        self.box.mc("report", "--state", "pr-ready", "--pr", "161", session="a-done", cwd=self.box.repo)
+        self.box.mc("report", "--state", "done", session="a-done", cwd=self.box.repo)
+        self.box.mc("join", session="b-work", cwd=self.box.worktree)
+        self.box.mc("report", "--state", "pr-ready", "--pr", "161", session="b-work", cwd=self.box.worktree)
+        self.box.mc("dashboard")
+        page = (self.dir / "dashboard.html").read_text()
+        self.assertNotIn('<span class="name">U</span>', page)
+        self.assertIn('<span class="name">T</span>', page)
+
     def test_a_question_shows_on_its_prs_line(self):
         base = {"state": "OPEN", "review_decision": "", "requested": ["max"], "changes_requested_by": [], "approved_by": [], "base": "main",
                 "head": "abc", "head_branch": "feat/a", "mergeable": "MERGEABLE", "draft": False, "checks": "good", "title": "t", "author": "jw"}

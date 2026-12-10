@@ -3624,8 +3624,9 @@ def dashboard_model(ledger: Ledger, run: dict) -> dict:
     rows = {n: r for n, r in recorded.items() if not r.get("ignored")}
     # a working raider reporting a PR outranks an ignore; a finished or retired one does not. The recorded row (its group,
     # its pin, its hold) is drawn when there is one, with the raider's task filled in where the ignore left it empty and
-    # the ignore dropped from the drawn copy only, so its hold's lift PRs are read
-    for row in sessions.values():
+    # the ignore dropped from the drawn copy only, so its hold's lift PRs are read. Working raiders come first (a stable
+    # sort), so one still on a PR claims it ahead of a finished one that reported it earlier
+    for row in sorted(sessions.values(), key=lambda r: r.get("state") == "done" or bool(r.get("retired"))):
         if not row.get("pr") or int(row["pr"]) in rows:
             continue
         number = int(row["pr"])
