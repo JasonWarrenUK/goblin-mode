@@ -7,9 +7,19 @@
 		<link rel="icon" href="data:," />
 		<script>
 			// Apply a stored theme choice before first paint so a dark choice never flashes light.
+			// 'theme' is shared with Jason's own site (see src/lib/theme-choice.ts); a choice
+			// stored under this site's old key is moved across once.
 			try {
-				const choice = localStorage.getItem('goblin-theme');
+				let choice = localStorage.getItem('theme');
+				if (choice !== 'light' && choice !== 'dark') choice = null;
+				const old = localStorage.getItem('goblin-theme');
+				if (choice === null && (old === 'light' || old === 'dark')) choice = old;
+				// Apply first, so storage that reads but refuses writes still gets the right theme.
 				if (choice === 'light' || choice === 'dark') document.documentElement.dataset.theme = choice;
+				if (old !== null) {
+					if (choice === old) localStorage.setItem('theme', old);
+					localStorage.removeItem('goblin-theme');
+				}
 			} catch {}
 		</script>
 		%sveltekit.head%

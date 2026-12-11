@@ -13,6 +13,7 @@
 	let { children } = $props();
 </script>
 
-<a class="skip" href="#content">Skip to content</a>
+<!-- The shared top bar opens with its own skip link when it is present. -->
+<a class="skip" href="#content" data-standalone-only>Skip to content</a>
 
 {@render children()}

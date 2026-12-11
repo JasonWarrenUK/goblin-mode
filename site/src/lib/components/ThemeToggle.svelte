@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { THEME_KEY } from '#lib/theme-choice.ts';
 
 	type Choice = 'light' | 'system' | 'dark';
 	const CHOICES: readonly Choice[] = ['light', 'system', 'dark'];
-	const KEY = 'goblin-theme';
+	const KEY = THEME_KEY;
 
 	let choice = $state<Choice>('system');
 
@@ -26,7 +27,8 @@
 	};
 </script>
 
-<span class="toggle" role="group" aria-label="Colour theme">
+<!-- Under Jason's site the shared top bar carries the theme control, so this one steps aside (data-standalone-only, global.css). -->
+<span class="toggle" role="group" aria-label="Colour theme" data-standalone-only>
 	{#each CHOICES as option (option)}
 		<button type="button" aria-pressed={choice === option} onclick={() => choose(option)}>{option}</button>
 	{/each}

@@ -11,7 +11,8 @@
 	});
 </script>
 
-<nav class="front-door" aria-label="Jason Warren's site">
+<!-- Under Jason's site the shared top bar is the way out, so this steps aside there (data-standalone-only, global.css). -->
+<nav class="front-door" aria-label="Jason Warren's site" data-standalone-only>
 	<a {href}><span aria-hidden="true">←</span> Back to Jason Warren's front door</a>
 </nav>
 
