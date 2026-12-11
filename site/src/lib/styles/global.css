@@ -13,6 +13,20 @@
 
 html { scroll-padding-top: 1.5rem; }
 
+/*
+	Under Jason's own site the core site's proxy puts its top bar (.corridor)
+	first in <body>. It brings the theme control, the way home and a skip link,
+	so this site's own copies step aside, and the bar runs edge to edge above
+	the desk. On GitHub Pages there is no bar and none of this applies.
+*/
+body:has(> .corridor) [data-standalone-only] { display: none; }
+body:has(> .corridor) { padding-top: 0; }
+body > .corridor {
+	margin-left: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+	margin-right: calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
+	margin-bottom: 2rem;
+}
+
 body {
 	margin: 0;
 	background-color: var(--desk);
