@@ -7,6 +7,7 @@ All notable changes to this plugin are documented here, newest first.
 ### Fixed
 
 - The spoils page and the PR watcher judge each check by its newest run, so an old cancelled run no longer marks a PR as failing. Skipped runs are ignored, so a skip cannot clear a failure. Where two checks share a name, the watcher shows the worse result.
+- An ignored PR comes back on the spoils page once it is brought into the raid: adding or pinning it lifts the ignore, and a raider still working on it shows it under that raider's task until the raider finishes. A hold on such a PR still lifts when the PR it waits on merges, and when two raiders report the same PR the one still working decides where it sits.
 
 ## [1.1.0] - 2026-11-20
 
