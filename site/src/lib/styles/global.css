@@ -138,7 +138,7 @@ code { font-family: var(--font-mono); }
 .stamp.shipped { color: var(--ok); }
 .stamp.proposed { color: var(--accent); }
 
-/* a command wraps at its spaces rather than hiding behind a scroller */
+/* a command wraps at its spaces (and, in CopyCommand, before an @) rather than hiding behind a scroller */
 .cmd {
 	display: block;
 	min-width: 0;

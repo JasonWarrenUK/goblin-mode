@@ -1,4 +1,5 @@
 <script lang="ts">
+	import HyphenBreaks from './HyphenBreaks.svelte';
 	import { onMount, tick } from 'svelte';
 	import { modPage } from '#lib/paths.ts';
 	import type { ModSummary } from '#lib/content/mods.ts';
@@ -77,7 +78,7 @@
 				aria-labelledby={`drawer-${mod.key}-title`}
 				hidden={open !== mod.key}
 			>
-				<h3 class="drawer-title" id={`drawer-${mod.key}-title`}>{mod.name}</h3>
+				<h3 class="drawer-title" id={`drawer-${mod.key}-title`}><HyphenBreaks text={mod.name} /></h3>
 				{#if mod.persona}<p class="motto">{mod.persona}</p>{/if}
 				<div class="drawer-grid">
 					<div>
@@ -101,7 +102,7 @@
 
 {#snippet face(mod: ModSummary)}
 	<span class="num">{mod.numeral}</span>
-	<h3>{mod.name}</h3>
+	<h3><HyphenBreaks text={mod.name} /></h3>
 	<span class="tag">{mod.tagline}</span>
 	{#if mod.shipped}
 		<span class="stamp shipped">Goblin Approve</span>
@@ -159,7 +160,8 @@
 	.folder:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 	.folder[aria-expanded='true'] { box-shadow: 0 0 0 3px var(--ink), var(--shadow); }
 	.num { font-family: var(--font-marker); font-size: 1.4rem; line-height: 1; }
-	h3 { font-size: 1.6rem; overflow-wrap: anywhere; }
+	/* Cabin Sketch's hatching blurs small: the names sit big, with the strokes thickened, and wrap only after a hyphen */
+	h3 { font-size: 2rem; line-height: 1; -webkit-text-stroke: 0.025em currentColor; }
 	.tag { font-size: 0.95rem; }
 	.folder .stamp { margin-top: 0.25rem; }
 	.drawer {

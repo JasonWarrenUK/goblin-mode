@@ -1,4 +1,5 @@
 <script lang="ts">
+	import HyphenBreaks from '#lib/components/HyphenBreaks.svelte';
 	import { onMount } from 'svelte';
 	import CopyCommand from '#lib/components/CopyCommand.svelte';
 	import HowTo from '#lib/components/mod/HowTo.svelte';
@@ -50,7 +51,7 @@
 	<header class="sheet head">
 		<div>
 			<span class="num">{mod.numeral}</span>
-			<h1 id="content" tabindex="-1">{mod.name}</h1>
+			<h1 id="content" tabindex="-1"><HyphenBreaks text={mod.name} /></h1>
 			<p class="tag">{mod.tagline}</p>
 			<p class="facts">
 				{#if modFacts.version}<span>v{modFacts.version}</span>{/if}
@@ -106,7 +107,7 @@
 		align-items: end;
 	}
 	.num { font-family: var(--font-marker); font-size: 1.6rem; color: var(--accent); }
-	h1 { font-size: clamp(2.4rem, 6vw, 4.4rem); margin: 0.2rem 0 0.6rem; overflow-wrap: anywhere; }
+	h1 { font-size: clamp(2.4rem, 6vw, 4.4rem); margin: 0.2rem 0 0.6rem; }
 	.tag { margin: 0; font-size: 1.1rem; max-width: 40rem; }
 	.facts {
 		margin: 0.9rem 0 0;
