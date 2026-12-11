@@ -11,6 +11,7 @@
 			// stored under this site's old key is moved across once.
 			try {
 				let choice = localStorage.getItem('theme');
+				if (choice !== 'light' && choice !== 'dark') choice = null;
 				const old = localStorage.getItem('goblin-theme');
 				if (choice === null && (old === 'light' || old === 'dark')) choice = old;
 				// Apply first, so storage that reads but refuses writes still gets the right theme.
