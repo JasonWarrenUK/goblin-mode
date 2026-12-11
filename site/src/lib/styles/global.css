@@ -20,7 +20,7 @@ html { scroll-padding-top: 1.5rem; }
 	the desk. On GitHub Pages there is no bar and none of this applies.
 */
 body:has(> .corridor) [data-standalone-only] { display: none; }
-body:has(> .corridor) { padding-top: 0; }
+body:has(> .corridor) { padding-top: env(safe-area-inset-top, 0px); }
 body > .corridor {
 	margin-left: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
 	margin-right: calc(-1 * max(16px, env(safe-area-inset-right, 0px)));

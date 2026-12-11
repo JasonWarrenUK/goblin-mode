@@ -12,9 +12,13 @@
 			try {
 				let choice = localStorage.getItem('theme');
 				const old = localStorage.getItem('goblin-theme');
-				if (choice === null && (old === 'light' || old === 'dark')) localStorage.setItem('theme', (choice = old));
-				if (old !== null) localStorage.removeItem('goblin-theme');
+				if (choice === null && (old === 'light' || old === 'dark')) choice = old;
+				// Apply first, so storage that reads but refuses writes still gets the right theme.
 				if (choice === 'light' || choice === 'dark') document.documentElement.dataset.theme = choice;
+				if (old !== null) {
+					if (choice === old) localStorage.setItem('theme', old);
+					localStorage.removeItem('goblin-theme');
+				}
 			} catch {}
 		</script>
 		%sveltekit.head%
