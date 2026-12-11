@@ -1,5 +1,6 @@
 <script lang="ts">
 	import BoxFile from '#lib/components/BoxFile.svelte';
+	import FrontDoor from '#lib/components/FrontDoor.svelte';
 	import InstallSlip from '#lib/components/InstallSlip.svelte';
 	import Notice from '#lib/components/Notice.svelte';
 	import Schedule from '#lib/components/Schedule.svelte';
@@ -28,6 +29,8 @@
 </svelte:head>
 
 <main id="main" class="desk">
+	<FrontDoor />
+
 	<div class="top">
 		<Notice {facts} />
 		<InstallSlip addCommand={facts.marketplace.addCommand} {mods} bind:picked />
