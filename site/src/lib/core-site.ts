@@ -12,14 +12,18 @@
 
 export const CORE_SITE_ORIGIN = 'https://jason-warren.vercel.app';
 
-/** Goblin Mode's own hosts: GitHub Pages and local dev or preview. */
-export function isGoblinModeOwnHost(hostname: string): boolean {
-	if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]') return true;
-	return hostname.endsWith('.github.io');
+/**
+ * The core site's own hosts: the production alias and Vercel's preview hosts
+ * for that project, which all start with its name. Anything else (GitHub
+ * Pages, localhost, a LAN address in dev) gets the absolute link, which works
+ * from everywhere; only the core site can be trusted to answer "/".
+ */
+export function isCoreSiteHost(hostname: string): boolean {
+	return /^jason-warren(-[a-z0-9-]+)?\.vercel\.app$/.test(hostname);
 }
 
 /** Href for a core-site path, given the host the page is on (null while prerendering). */
 export function coreSiteHref(path: string, hostname: string | null): string {
-	if (hostname === null || isGoblinModeOwnHost(hostname)) return `${CORE_SITE_ORIGIN}${path}`;
-	return path;
+	if (hostname !== null && isCoreSiteHost(hostname)) return path;
+	return `${CORE_SITE_ORIGIN}${path}`;
 }

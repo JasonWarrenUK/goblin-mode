@@ -10,8 +10,8 @@ describe('coreSiteHref', () => {
 		expect(coreSiteHref('/', null)).toBe(`${CORE_SITE_ORIGIN}/`);
 	});
 
-	it("is absolute on Goblin Mode's own hosts", () => {
-		for (const host of ['jasonwarrenuk.github.io', 'localhost', '127.0.0.1']) {
+	it('is absolute on any host that is not the core site', () => {
+		for (const host of ['jasonwarrenuk.github.io', 'localhost', '127.0.0.1', '192.168.1.20', 'jason-warren.vercel.app.example.com']) {
 			expect(coreSiteHref('/', host), host).toBe(`${CORE_SITE_ORIGIN}/`);
 		}
 	});
