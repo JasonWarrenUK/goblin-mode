@@ -420,6 +420,16 @@ class LedgerFlow(unittest.TestCase):
         refused = self.box.mc("join", "--planned", session="crew-2", cwd=self.box.repo, expect=1)
         self.assertIn("not in a planned worktree", refused.stdout)
 
+    def test_a_worktree_nested_in_another_raiders_joins_under_its_own_task(self):
+        self.box.start()
+        # the outer raider is planned first, on the main checkout that contains every worktree under .claude/worktrees
+        self.box.mc("crew", "add", "--task", "graph", "--branch", "main", "--worktree", str(self.box.repo), session="coord-1")
+        self.box.mc("crew", "add", "--task", "hotfix", "--branch", "feat/a", "--worktree", str(self.box.worktree), session="coord-1")
+        (self.box.worktree / "scripts").mkdir()
+        joined = json.loads(self.box.mc("--json", "join", "--planned", session="crew-1", cwd=self.box.worktree / "scripts").stdout)
+        self.assertEqual(joined["task"], "hotfix")
+        self.assertEqual(joined["branch"], "feat/a")
+
     def test_session_start_context_finds_the_crew_for_a_cwd_in_another_case(self):
         variant = self.case_variant_of_worktree()
         self.box.start()
