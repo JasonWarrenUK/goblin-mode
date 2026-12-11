@@ -1159,6 +1159,25 @@ def hold_lift_prs(pr_rows: dict[int, dict]) -> set[int]:
             for cond in (row.get("hold") or {}).get("lifts_on") or [] if cond.get("pr") is not None}
 
 
+def spoils_rows(recorded: dict[int, dict], sessions: dict[str, dict]) -> dict[int, dict]:
+    """The PRs the spoils page draws: every recorded PR not ignored, plus each PR a raider reports.
+    A working raider reporting a PR outranks an ignore; a finished or retired one does not. The recorded row (its group,
+    its pin, its hold) is drawn when there is one, with the raider's task filled in where the ignore left it empty and
+    the ignore dropped from the drawn copy only, so its hold's lift PRs are read. Working raiders come first (a stable
+    sort), so one still on a PR claims it ahead of a finished one that reported it earlier."""
+    rows = {n: r for n, r in recorded.items() if not r.get("ignored")}
+    for row in sorted(sessions.values(), key=lambda r: r.get("state") == "done" or bool(r.get("retired"))):
+        if not row.get("pr") or int(row["pr"]) in rows:
+            continue
+        number = int(row["pr"])
+        working = row.get("state") != "done" and not row.get("retired")
+        if number in recorded and not working:
+            continue
+        kept = {k: v for k, v in (recorded.get(number) or {"number": number, "group": None}).items() if k != "ignored"}
+        rows[number] = {**kept, "task": kept.get("task") or row.get("task")}
+    return rows
+
+
 def stack_below(number: int, facts: dict[int, dict], heads: dict[str, int]) -> list[int]:
     """The open PRs under this one, nearest first: each layer's base branch is the head branch of the PR below it. `heads` maps a head branch to its PR number."""
     below: list[int] = []
@@ -1463,8 +1482,9 @@ def reconcile(ledger: Ledger) -> dict:
             note("pr-unattributed", "open PRs no task claims and nobody pinned: " + ", ".join(f"#{n}" for n in loose) + "; `warband.py prs add <n> --task <T>`, `prs pin <n>` to show it or `prs ignore <n>`")
     numbers = {int(row["pr"]) for row in sessions.values() if row.get("pr")} | {n for n, r in pr_rows.items() if not r.get("ignored")}
     facts = pr_facts(ledger, numbers)
-    # the PRs a hold waits on lend their state to the hold check alone; kept out of `facts` so the migration scan does not read them
-    lift_facts = pr_facts(ledger, hold_lift_prs(pr_rows) - numbers)
+    # the PRs a hold waits on lend their state to the hold check alone; kept out of `facts` so the migration scan does not read them.
+    # Read from the rows the page draws, so an ignored PR a working raider reports still has its hold's lift PRs fetched
+    lift_facts = pr_facts(ledger, hold_lift_prs(spoils_rows(pr_rows, sessions)) - numbers)
     states = {n: f.get("state", "") for n, f in {**lift_facts, **facts}.items()}
     open_needs = {n["n"] for n in run.get("needs", []) if n.get("status") not in ("done", "superseded") and "n" in n}
     refresh_migrations(ledger, facts, run.get("base", {}).get("branch") or "main")
@@ -3621,20 +3641,7 @@ def dashboard_model(ledger: Ledger, run: dict) -> dict:
     sessions = ledger.sessions()
     by_task = {row.get("task"): row for row in sessions.values() if row.get("task")}
     recorded = ledger.prs()
-    rows = {n: r for n, r in recorded.items() if not r.get("ignored")}
-    # a working raider reporting a PR outranks an ignore; a finished or retired one does not. The recorded row (its group,
-    # its pin, its hold) is drawn when there is one, with the raider's task filled in where the ignore left it empty and
-    # the ignore dropped from the drawn copy only, so its hold's lift PRs are read. Working raiders come first (a stable
-    # sort), so one still on a PR claims it ahead of a finished one that reported it earlier
-    for row in sorted(sessions.values(), key=lambda r: r.get("state") == "done" or bool(r.get("retired"))):
-        if not row.get("pr") or int(row["pr"]) in rows:
-            continue
-        number = int(row["pr"])
-        working = row.get("state") != "done" and not row.get("retired")
-        if number in recorded and not working:
-            continue
-        kept = {k: v for k, v in (recorded.get(number) or {"number": number, "group": None}).items() if k != "ignored"}
-        rows[number] = {**kept, "task": kept.get("task") or row.get("task")}
+    rows = spoils_rows(recorded, sessions)
     facts, oldest = cached_facts(ledger, set(rows))
     # the PRs a hold waits on lend their state to the hold and nothing else: kept out of `facts`, they are never drawn and never taken for a stack's layer
     lift_facts, _ = cached_facts(ledger, hold_lift_prs(rows) - set(rows))
@@ -3909,7 +3916,7 @@ def cmd_dashboard(args) -> int:
     if args.refresh:
         numbers = {n for n, r in ledger.prs().items() if not r.get("ignored")} | {int(r["pr"]) for r in ledger.sessions().values() if r.get("pr")}
         facts = pr_facts(ledger, numbers, fresh=numbers)
-        lifts = hold_lift_prs(ledger.prs()) - numbers
+        lifts = hold_lift_prs(spoils_rows(ledger.prs(), ledger.sessions())) - numbers
         pr_facts(ledger, lifts, fresh=lifts)
         refresh_migrations(ledger, facts, run.get("base", {}).get("branch") or "main")
     path, summary = redraw_with_summary(ledger, run)
@@ -4558,7 +4565,7 @@ def session_start_context(payload: dict) -> str:
             # the harness cuts a hook's output at 10,000 characters and shows the model only a preview of the rest, so the pending list takes what the other parts leave
             pr_rows = ledger.prs()
             # a hook never asks gh: the hold's lift condition is judged on the cached PR states, which reconcile and the watchers keep current
-            cached, _ = cached_facts(ledger, hold_lift_prs(pr_rows))
+            cached, _ = cached_facts(ledger, hold_lift_prs(spoils_rows(pr_rows, ledger.sessions())))
             lift_states = {n: f.get("state", "") for n, f in cached.items()}
             live = {n["n"] for n in run.get("needs", []) if n.get("status") not in ("done", "superseded") and "n" in n}
             pending_text = fit_items([pending_line(with_pr_hold(p, pr_rows, lift_states, live)) for p in pending], HOOK_CONTEXT_LIMIT - len(head) - len(opening) - len(rest) - len(rearm) - len("pending: . "), "`warband.py pending list`")

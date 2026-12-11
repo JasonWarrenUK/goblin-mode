@@ -655,6 +655,45 @@ class LedgerFlow(unittest.TestCase):
             return 0, json.dumps(answer)
         return fake_sh
 
+    def _held_ignored_pr_a_raider_reports(self):
+        """#300 is held until #500 merges, then ignored; a working raider reports it, so the page draws it and must read #500."""
+        self.box.start()
+        self._crew_with_pr("10SE.2", "crew-1", "feat/a", 300)
+        self.box.mc("prs", "hold", "300", "--text", "after the auth change", "--lifts-on-pr", "500", session="coord-1")
+        self.box.mc("prs", "ignore", "300", session="coord-1")
+        asked = []
+        merged = {"state": "MERGED", "reviewDecision": "APPROVED", "reviewRequests": [], "latestReviews": [], "mergedAt": "2026-12-10T10:00:00Z"}
+        answer = self._gh({"300": {**merged, "state": "OPEN", "mergedAt": None}, "500": merged})
+
+        def recording_sh(argv, timeout=8, cwd=None):
+            if argv[:3] == ["gh", "pr", "view"]:
+                asked.append(argv[3])
+            return answer(argv, timeout, cwd)
+        return asked, recording_sh
+
+    def test_reconcile_reads_the_lift_pr_of_a_held_ignored_pr_a_raider_reports(self):
+        asked, recording_sh = self._held_ignored_pr_a_raider_reports()
+        self._reconcile_with(recording_sh)
+        self.assertIn("500", asked)
+
+    def test_dashboard_refresh_reads_the_lift_pr_of_a_held_ignored_pr_a_raider_reports(self):
+        asked, recording_sh = self._held_ignored_pr_a_raider_reports()
+        sys.path.insert(0, str(HERE))
+        import argparse
+        import contextlib
+        import io
+        import warband as mc_module
+        real = (mc_module.sh, mc_module.LEDGER_ROOT, mc_module.SESSIONS_DIR)
+        mc_module.sh = recording_sh
+        mc_module.LEDGER_ROOT = self.box.ledger_root
+        mc_module.SESSIONS_DIR = self.box.sessions
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                mc_module.cmd_dashboard(argparse.Namespace(cwd=str(self.box.repo), refresh=True, json=True, open=False))
+        finally:
+            mc_module.sh, mc_module.LEDGER_ROOT, mc_module.SESSIONS_DIR = real
+        self.assertIn("500", asked)
+
     def test_reconcile_flags_a_merged_pr_whose_row_is_not_done(self):
         self.box.start()
         self._crew_with_pr("10SE.2", "crew-1", "feat/a", 209)
