@@ -2943,12 +2943,15 @@ def join_locked(args, ledger: Ledger) -> int:
     who = identity(session_id)
     cwd = os.path.abspath(args.cwd)
     plan = crew_for(run, cwd, session_id, ledger.sessions())
+    worktree = str(toplevel(cwd) or cwd)
+    row = ledger.sessions().get(session_id, {})
+    # a worktree nested in a planned one is not that raider's: a fresh session there would take its task, or adopt its row and dibs
+    if plan and not row and not same_path(plan.get("worktree") or "", worktree):
+        plan = None
     if args.planned and plan is None:
         raise Refusal("not in a planned worktree")
     task = args.task or (plan or {}).get("task") or ""
     branch = args.branch or run_git(cwd, "branch", "--show-current") or (plan or {}).get("branch") or ""
-    worktree = str(toplevel(cwd) or cwd)
-    row = ledger.sessions().get(session_id, {})
     if not row and plan:
         # a session restarted fresh or cleared in a planned worktree carries on the old row: its state, PR, summary and slots
         old = stale_row_for(ledger, plan, who)

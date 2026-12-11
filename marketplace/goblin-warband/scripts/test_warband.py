@@ -430,6 +430,21 @@ class LedgerFlow(unittest.TestCase):
         self.assertEqual(joined["task"], "hotfix")
         self.assertEqual(joined["branch"], "feat/a")
 
+    def test_a_join_in_an_unplanned_nested_worktree_leaves_the_outer_raiders_row_alone(self):
+        self.box.start()
+        self.box.mc("crew", "add", "--task", "graph", "--branch", "main", "--worktree", str(self.box.repo), session="coord-1")
+        # outer-1 is not registered, as if its terminal had closed: its row is stale
+        self.box.mc("join", session="outer-1", cwd=self.box.repo)
+        self.box.mc("grant", "local-db", "--to", "graph", session="coord-1")
+        # a new session starts in the unplanned worktree under the checkout
+        for session, task in (("crew-2", ["--task", "stray"]), ("crew-3", [])):
+            joined = json.loads(self.box.mc("--json", "join", *task, session=session, cwd=self.box.worktree).stdout)
+            self.assertNotEqual(joined.get("task"), "graph", session)
+            self.assertNotIn("adopted_from", joined, session)
+        status = json.loads(self.box.mc("--json", "status").stdout)
+        self.assertEqual([slot["holder"] for slot in status["slots"]], ["outer-1"])
+        self.box.mc("join", "--planned", session="crew-4", cwd=self.box.worktree, expect=1)
+
     def test_session_start_context_finds_the_crew_for_a_cwd_in_another_case(self):
         variant = self.case_variant_of_worktree()
         self.box.start()
