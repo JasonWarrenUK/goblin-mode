@@ -160,8 +160,8 @@
 	.folder:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
 	.folder[aria-expanded='true'] { box-shadow: 0 0 0 3px var(--ink), var(--shadow); }
 	.num { font-family: var(--font-marker); font-size: 1.4rem; line-height: 1; }
-	/* Cabin Sketch's hatching blurs small: the names sit big, with the strokes thickened, and wrap only after a hyphen */
-	h3 { font-size: 2rem; line-height: 1; -webkit-text-stroke: 0.025em currentColor; }
+	/* Cabin Sketch's hatching blurs small: the names sit big, with the strokes thickened, and wrap after a hyphen, mid-word only if a single part cannot fit */
+	h3 { font-size: 2rem; line-height: 1; -webkit-text-stroke: 0.025em currentColor; overflow-wrap: break-word; }
 	.tag { font-size: 0.95rem; }
 	.folder .stamp { margin-top: 0.25rem; }
 	.drawer {

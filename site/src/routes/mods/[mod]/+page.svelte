@@ -107,7 +107,8 @@
 		align-items: end;
 	}
 	.num { font-family: var(--font-marker); font-size: 1.6rem; color: var(--accent); }
-	h1 { font-size: clamp(2.4rem, 6vw, 4.4rem); margin: 0.2rem 0 0.6rem; }
+	/* breaks after a hyphen (HyphenBreaks); mid-word only if a single part cannot fit */
+	h1 { font-size: clamp(2.4rem, 6vw, 4.4rem); margin: 0.2rem 0 0.6rem; overflow-wrap: break-word; }
 	.tag { margin: 0; font-size: 1.1rem; max-width: 40rem; }
 	.facts {
 		margin: 0.9rem 0 0;

@@ -27,8 +27,15 @@ describe('commandParts', () => {
 
 	it('rebuilds the exact command, so a selection copies what the button copies', () => {
 		const rebuilt = commandParts(command)
-			.map((part) => (part.space ? ' ' : '') + part.text)
+			.map((part) => part.before + part.text)
 			.join('');
 		expect(rebuilt).toBe(command);
+	});
+
+	it('keeps the line break between two commands on one slip', () => {
+		const both = `claude plugin marketplace add JasonWarrenUK/goblin-mode\n${command}`;
+		const parts = commandParts(both);
+		expect(parts.find((part) => part.text === 'claude' && part.before === '\n')).toBeDefined();
+		expect(parts.map((part) => part.before + part.text).join('')).toBe(both);
 	});
 });
