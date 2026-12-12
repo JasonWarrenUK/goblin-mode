@@ -13,7 +13,9 @@ export default defineConfig({
 	plugins: [
 		sveltekit({
 			preprocess: vitePreprocess(),
-			adapter: adapter({ pages: 'build', assets: 'build', strict: true }),
+			// fallback: GitHub Pages serves 404.html for any missing address; this
+			// one boots the app, which renders +error.svelte in the site's own look.
+			adapter: adapter({ pages: 'build', assets: 'build', fallback: '404.html', strict: true }),
 			paths: { base },
 			prerender: {
 				// The crawl is the first link check: a link to a page that does not exist,

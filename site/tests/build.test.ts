@@ -17,7 +17,12 @@ const walk = (dir: string): string[] =>
 		return statSync(path).isDirectory() ? walk(path) : [path];
 	});
 
-const pages = existsSync(BUILD) ? walk(BUILD).filter((path) => path.endsWith('.html')) : [];
+// 404.html is the client-rendered fallback shell GitHub Pages serves for missing paths,
+// not a prerendered page, so it is checked on its own below
+const FALLBACK = join(BUILD, '404.html');
+const pages = existsSync(BUILD)
+	? walk(BUILD).filter((path) => path.endsWith('.html') && path !== FALLBACK)
+	: [];
 
 /** The URL path a built file is served at, under the base path. */
 const servedAt = (file: string): string => {
@@ -47,6 +52,10 @@ describe('the build', () => {
 		}
 		expect(existsSync(join(BUILD, 'index.html'))).toBe(true);
 		expect(existsSync(join(BUILD, '.nojekyll'))).toBe(true);
+	});
+
+	it('ships a 404 fallback so missing paths get the site, not the GitHub default', () => {
+		expect(existsSync(FALLBACK)).toBe(true);
 	});
 
 	it('ships nothing from the design record or the legacy pages', () => {
