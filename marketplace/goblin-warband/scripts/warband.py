@@ -1222,7 +1222,9 @@ def attribute_prs(run: dict, sessions: dict[str, dict], prs: dict[int, dict], li
     by_branch = {e.get("branch"): e.get("task") for e in run.get("crew", []) if e.get("branch") and e.get("task")}
     keys: dict[str, set[str]] = {}
     for branch, task in by_branch.items():
-        if branch_key(branch):
+        # a key counts only when it is the task's own name (`feat/bsu-...` for BSU): a branch named for what it does starts with
+        # a verb, and `add` from enhance/add-desktop-moves once gave an unrelated feat/add-... PR to that task
+        if branch_key(branch) and branch_key(branch) == re.sub(r"[^a-z0-9]", "", task.lower()):
             keys.setdefault(branch_key(branch), set()).add(task)
     open_numbers = {int(p["number"]) for p in listing}
     found = {n: t for n, t in found.items() if n in open_numbers}

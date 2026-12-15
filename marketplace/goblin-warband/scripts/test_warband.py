@@ -3581,6 +3581,13 @@ class PrAttribution(unittest.TestCase):
         sessions = {"s": {"task": "BSU", "pr": 250}}
         self.assertEqual(self.mc.attribute_prs(self.run, sessions, {279: {"number": 279, "task": None}}, listing), {})
 
+    def test_a_branch_whose_first_word_is_not_its_tasks_name_carries_no_key(self):
+        # the Flume raid: R4's planned branch was enhance/add-desktop-moves, so `add` passed for R4's key and the MCP skill's
+        # feat/add-bulletin-skill (#192) was given to R4 and drawn under Interface
+        run = {"crew": [{"task": "R4", "branch": "enhance/add-desktop-moves"}, {"task": "10SE.2", "branch": "feat/10se2-search"}]}
+        listing = self.listing((192, "feat/add-bulletin-skill", "main"), (7, "feat/10se2-ranking", "main"))
+        self.assertEqual(self.mc.attribute_prs(run, {}, {}, listing), {7: "10SE.2"})
+
     def test_a_key_two_tasks_share_claims_nothing(self):
         run = {"crew": [{"task": "A", "branch": "feat/x-one"}, {"task": "B", "branch": "feat/x-two"}]}
         self.assertEqual(self.mc.attribute_prs(run, {}, {}, self.listing((1, "feat/x-three", "main"))), {})
