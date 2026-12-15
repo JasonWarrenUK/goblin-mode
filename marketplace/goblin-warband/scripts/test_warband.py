@@ -2992,6 +2992,18 @@ class Hooks(unittest.TestCase):
         self.assertEqual(checked["decision"], "deny")
         self.assertIn("stray", checked["reason"])
 
+    def test_a_nested_raider_with_no_task_is_named_by_its_branch(self):
+        self.box.mc("crew", "add", "--task", "graph", "--branch", "main", "--worktree", str(self.box.repo), session="coord-1")
+        self.box.mc("join", session="crew-2", cwd=self.box.repo)
+        self.box.mc("grant", "local-db", "--to", "graph", session="coord-1")
+        self.box.register("crew-2", "graph", str(self.box.repo))
+        inner = self.box.repo / ".claude" / "worktrees" / "stray"
+        git(self.box.repo, "worktree", "add", "-q", "-b", "feat/stray", str(inner), "main")
+        self.box.mc("join", session="crew-3", cwd=inner)
+        checked = json.loads(self.box.mc("check", "--command", "poetry run poe db-reset-local-anyway", session="crew-2", cwd=inner).stdout)
+        self.assertEqual(checked["decision"], "deny")
+        self.assertIn("inside raider feat/stray's worktree", checked["reason"])
+
     def test_held_slot_moved_out_of_the_worktree_by_a_runner_is_denied(self):
         self.box.mc("grant", "local-db", "--to", "10SE.2", session="coord-1")
         gated = "poetry run poe db-reset-local-anyway"

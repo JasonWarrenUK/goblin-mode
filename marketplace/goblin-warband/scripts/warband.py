@@ -4446,7 +4446,7 @@ def assess(payload: dict) -> dict:
             nested = next((entry for entry in others if entry.get("worktree") and worktree and where is not None
                            and inside(entry["worktree"], worktree) and not same_path(entry["worktree"], worktree) and inside(where, entry["worktree"])), None)
             if nested:
-                return {**out, "decision": "deny", "reason": f"You hold the dibs on the {label} for {worktree}, and this command would run in {where}, inside raider {nested.get('task')}'s worktree. Run it from your own worktree (`cd {worktree}` first, as its own command)."}
+                return {**out, "decision": "deny", "reason": f"You hold the dibs on the {label} for {worktree}, and this command would run in {where}, inside raider {nested.get('task') or nested.get('branch')}'s worktree. Run it from your own worktree (`cd {worktree}` first, as its own command)."}
             if where is None:
                 return {**out, "decision": "ask", "reason": f"You hold the dibs on the {label}, and the command's directory cannot be read from the line. Run the cd as its own command, then the task."}
             covered &= bool(spec.get("approve_in_slot"))
