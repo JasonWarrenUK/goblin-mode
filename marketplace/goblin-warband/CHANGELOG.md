@@ -4,6 +4,11 @@ All notable changes to this plugin are documented here, newest first.
 
 ## [Unreleased]
 
+### Changed
+
+- The spoils page opens with a "Your move" slip under the header: every PR that waits on your merge, with its title, then every tribute owed or agreed, questions included. It replaces the "Tribute owed" slip, says "Nothing waits on you" when that is so, and the header's first count is its own and links to it. A card waiting on your merge is ringed.
+- Each card is headed by its PR title, with the number as a link beside it and a title's "[1 of 3]" moved down beside the raider's name. Cards call you "you", a merge reads "merge it" before the facts behind it, a reviewer's line reads "max to review", and a layer that waits on the one below names that PR ("#202 lands first") instead of borrowing its reason. Chips no longer repeat what the line says, and the footer is shorter.
+
 ### Fixed
 
 - The spoils page and the PR watcher judge each check by its newest run, so an old cancelled run no longer marks a PR as failing. Skipped runs are ignored, so a skip cannot clear a failure. Where two checks share a name, the watcher shows the worse result.

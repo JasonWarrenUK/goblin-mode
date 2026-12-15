@@ -3711,7 +3711,7 @@ class Dashboard(unittest.TestCase):
         page = (self.dir / "dashboard.html").read_text()
         self.assertIn("#7", page)
         self.assertIn("&lt;b&gt;Ship&lt;/b&gt; it", page)
-        self.assertIn("the merge is yours", page)
+        self.assertIn("merge it; approved, checks green, mergeable", page)
         self.assertNotIn("http", page.split("<body>")[0].replace("http-equiv", ""))  # nothing loads from the network
         out = json.loads(self.box.mc("--json", "dashboard").stdout)
         self.assertEqual(out["totals"]["ready"], 1)
@@ -3843,6 +3843,63 @@ class Dashboard(unittest.TestCase):
         self.assertEqual([m["number"] for m in out["mine"]], [11])
         self.assertEqual(out["mine"][0]["why"], "approved, checks green, mergeable; the merge is yours")
 
+    def card_of(self, page, number):
+        """The card that links PR `number`, from its <li> to the next."""
+        return next(c for c in page.split('<li class="card')[1:] if f'>#{number}</a>' in c)
+
+    def test_your_move_lists_each_merge_and_question_with_its_pr_title(self):
+        waiting = {**self.READY, "review_decision": "", "requested": ["max"], "approved_by": [], "head": "def", "head_branch": "feat/b", "title": "Second thing"}
+        self.seed_facts(n7={**self.READY, "title": "Ship the ledger"}, n9=waiting)
+        self.box.mc("prs", "add", "7", "--task", "T", session="coord-1")
+        self.box.mc("prs", "add", "9", "--task", "T", session="coord-1")
+        self.box.mc("needs", "add", "--kind", "question", "--why", "Germany before New Zealand?", session="coord-1")
+        page = (self.dir / "dashboard.html").read_text()
+        moves = page.split('<section class="your-move')[1].split("</section>")[0]
+        self.assertIn("Merge", moves)
+        self.assertIn("Ship the ledger", moves)
+        self.assertIn(">#7</a>", moves)
+        self.assertIn("Answer", moves)
+        self.assertIn("Germany before New Zealand?", moves)
+        self.assertNotIn("#9", moves, "a PR waiting on its reviewer is not your move")
+        self.assertNotIn("tribute-owed", page, "the question is listed under your move, not in a slip of its own")
+        self.assertIn('href="#your-move"', page.split("</header>")[0])
+        self.assertTrue(self.card_of(page, 7).startswith(' yours"'), "the card you merge is ringed")
+        self.assertNotIn("yours", self.card_of(page, 9).split(">")[0])
+
+    def test_your_move_says_so_when_nothing_waits_on_you(self):
+        self.seed_facts(n9={**self.READY, "review_decision": "", "requested": ["max"], "approved_by": []})
+        self.box.mc("prs", "add", "9", "--task", "T", session="coord-1")
+        self.box.mc("needs", "done", "1", session="coord-1")  # the raider's launch line, which crew add puts on the list
+        page = (self.dir / "dashboard.html").read_text()
+        self.assertIn("Nothing waits on you.", page.split('<section class="your-move')[1].split("</section>")[0])
+        self.assertIn('<span class="sr">0</span> your move', page)
+
+    def test_a_card_is_headed_by_its_pr_title_and_you_are_called_you(self):
+        self.seed_facts(n7={**self.READY, "title": "Ship the ledger"})
+        self.box.mc("prs", "add", "7", "--task", "T", session="coord-1")
+        card = self.card_of((self.dir / "dashboard.html").read_text(), 7)
+        self.assertIn('<h3 class="title">Ship the ledger</h3>', card)
+        self.assertLess(card.index('class="title"'), card.index(">#7</a>"))
+        self.assertIn('who-jason">you</span>merge it; approved, checks green, mergeable', card)
+        self.assertNotIn("the human", card)
+        self.assertNotIn('<span class="chip good">approved</span>', card, "the line already says approved")
+
+    def test_a_layer_names_the_pr_below_instead_of_borrowing_its_reason(self):
+        below = {**self.READY, "review_decision": "", "requested": ["max"], "approved_by": []}
+        self.seed_facts(n7=below, n8={**self.READY, "head": "def", "head_branch": "feat/b", "base": "feat/a"})
+        self.box.mc("prs", "add", "7", "--task", "T", session="coord-1")
+        self.box.mc("prs", "add", "8", "--task", "T", session="coord-1")
+        page = (self.dir / "dashboard.html").read_text()
+        layer = self.card_of(page, 8)
+        self.assertIn('>#7</span>lands first; this one is approved', layer)
+        self.assertNotIn("waiting for a review", layer)
+        self.assertNotIn("max", layer)
+        self.assertIn("after the card above", layer)
+        own = self.card_of(page, 7)
+        self.assertIn('who-reviewer">max</span>to review', own)
+        self.assertNotIn("awaiting review", own, "the line names the reviewer")
+        self.assertIn("checks green", own)
+
     def test_the_page_summary_and_status_agree_on_what_is_yours(self):
         # #8 sits on #7; both are ready, so #8 only lands after #7 and is the same action as #7
         self.seed_facts(n7=self.READY, n8={**self.READY, "head": "def", "head_branch": "feat/b", "base": "feat/a"})
@@ -3927,7 +3984,7 @@ class Dashboard(unittest.TestCase):
             self.assertGreaterEqual(ratio(tokens[layer_ink], tokens["--card-dark"]), 4.5)
             # an agreed tribute is a tribute slip drawn at full ink: its ratio is the slip's
             self.assertGreaterEqual(ratio(tokens[colour_of(".tributes .agreed") or tribute_ink], tokens[tribute_ground]), 4.5)
-        for selector in (".meta", ".num .waits", ".note small", ".tributes .agreed"):
+        for selector in (".meta", ".where", ".note small", ".tributes .agreed"):
             rule = re.search(re.escape(selector) + r" \{([^}]*)\}", css).group(1)
             self.assertNotIn("opacity", rule, f"{selector} thins its ink below the ratio")
 

@@ -3682,7 +3682,7 @@ def dashboard_model(ledger: Ledger, run: dict) -> dict:
     attached = {n["n"] for i in items for n in i["needs"]}
     return {
         "run": run.get("name"), "at": now(), "facts_at": oldest, "groups": groups, "items": items,
-        "loose_needs": [n for n in needs if n.get("n") not in attached],
+        "loose_needs": [n for n in needs if n.get("n") not in attached], "owed": needs,
         # a layer that only waits on the one below ("lands after #n") is the same action as that layer, so it is not counted twice
         "totals": {"open": len(items), "jason": sum(1 for i in items if i["who"]["kind"] == "jason" and not i["who"]["why"].startswith("lands after")) + sum(1 for n in needs if n.get("status") == "open" and n.get("n") not in attached),
                    "held": sum(1 for i in items if i["who"]["kind"] == "hold"), "ready": sum(1 for i in items if i["who"]["kind"] == "jason" and i["who"]["why"].startswith("approved")),
@@ -3724,18 +3724,86 @@ def review_chip(fact: dict) -> tuple[str, str]:
 CHECK_LABELS = {"good": "checks green", "wait": "checks running", "bad": "checks failing"}
 
 
+def need_command_html(need: dict) -> str:
+    """The line the user types for a tribute, with its directory, or nothing when it has no command."""
+    command = need.get("command") or ""
+    if command and need.get("cwd") and command != "/compact":
+        return f'<code class="cmd">cd {escape(need["cwd"])} &amp;&amp; {escape(command)}</code>'
+    return f'<code class="cmd">{escape(command)}</code>' if command else ""
+
+
 def need_html(need: dict) -> str:
     kind = need.get("kind") or "action"
     agreed = need.get("status") == "started"
     label = TRIBUTE_WORDS["started"] if agreed else kind
     body = escape(str(need.get("why") or ""))
-    command = need.get("command") or ""
-    if command and need.get("cwd") and command != "/compact":
-        cmd = f'<code class="cmd">cd {escape(need["cwd"])} &amp;&amp; {escape(command)}</code>'
-    else:
-        cmd = f'<code class="cmd">{escape(command)}</code>' if command else ""
     since = f" since {escape(clock(need.get('started_at')))}" if agreed else ""
-    return f'<li class="{"agreed" if agreed else ""}"><span class="kind">tribute #{need.get("n")} · {escape(label)}{since}</span>{body}{cmd}</li>'
+    return f'<li class="{"agreed" if agreed else ""}"><span class="kind">tribute #{need.get("n")} · {escape(label)}{since}</span>{body}{need_command_html(need)}</li>'
+
+
+MERGE_WHY = "approved, checks green, mergeable; the merge is yours"
+MERGE_FACTS = "approved, checks green, mergeable"
+STACK_PART = re.compile(r"^\[(\d+ of \d+)\]\s*")
+
+
+def card_line(who: dict) -> tuple[str, str, str]:
+    """A card's tag kind, tag and line: who moves next in the page's own words. The user is "you", and a layer that only
+    waits on the one below names that PR instead of borrowing its reason, which is about the other PR."""
+    why = who.get("why") or ""
+    after = re.match(r"lands after #(\d+): ", why)
+    if after:
+        return "layer", f"#{after.group(1)}", "lands first; this one is approved"
+    actor = "you" if who["kind"] == "jason" else who["actor"]
+    if why == MERGE_WHY:
+        return who["kind"], actor, f"merge it; {MERGE_FACTS}"
+    if who["kind"] == "reviewer" and why == "waiting for a review":
+        return who["kind"], actor, "to review"
+    return who["kind"], actor, why
+
+
+def card_chips(fact: dict, line: str) -> list[tuple[str, str]]:
+    """The facts stuck on a card, less the ones its line already says."""
+    if not fact:
+        return []
+    word = fact.get("checks") or "good"
+    chips = [review_chip(fact), (word, CHECK_LABELS.get(word, word))]
+    if fact.get("mergeable") == "CONFLICTING":
+        chips.append(("bad", "conflicts with base"))
+    said = lambda label: label in line or (label == "awaiting review" and line == "to review") or (label.startswith("conflicts") and "conflicts" in line)
+    return [(tone, label) for tone, label in chips if not said(label)]
+
+
+def moves_html(model: dict, repo_url: str | None) -> tuple[str, int]:
+    """The your-move slip: every merge that is the user's, in board order, then every tribute owed or agreed. Returns the
+    slip and how many moves are still owed (agreed tribute is under way, so it is listed but not counted)."""
+    rows = []
+    for group in model["groups"]:
+        for item in group["rows"]:
+            who = item["who"]
+            if who["kind"] != "jason" or who.get("why") != MERGE_WHY:
+                continue
+            number = item["number"]
+            href = f'{repo_url}/pull/{number}' if repo_url else "#"
+            title = STACK_PART.sub("", (item["fact"] or {}).get("title") or "")
+            where = " · ".join(x for x in (GROUP_WORDS.get(group["name"], group["name"]), MERGE_FACTS, who.get("cost")) if x)
+            rows.append(f'<li><span class="verb">Merge</span><span class="what">{escape(title)}</span><a class="ref" href="{escape(href)}">#{number}</a><span class="where">{escape(where)}</span></li>')
+    for need in model.get("owed", []):
+        agreed = need.get("status") == "started"
+        verb = TRIBUTE_WORDS["started"].capitalize() if agreed else ("Answer" if need.get("kind") == "question" else "Pay")
+        details = [need.get("kind") or "action"]
+        if need.get("pr"):
+            details.append(f"on #{need['pr']}")
+        if agreed:
+            details.append(f"since {clock(need.get('started_at'))}")
+        rows.append(f'<li class="{"agreed" if agreed else ""}"><span class="verb">{verb}</span><span class="what">{escape(str(need.get("why") or ""))}{need_command_html(need)}</span>'
+                    f'<span class="ref">tribute #{need.get("n")}</span><span class="where">{escape(" · ".join(details))}</span></li>')
+    owed = len(rows) - sum(1 for n in model.get("owed", []) if n.get("status") == "started")
+    if not rows:
+        # said outright, so an empty slip is never mistaken for one that failed to draw
+        return ('<section class="your-move slip" id="your-move" aria-labelledby="your-move-h"><h2 id="your-move-h">Your move</h2>'
+                '<p class="none">Nothing waits on you.</p></section>'), 0
+    return (f'<section class="your-move slip" id="your-move" aria-labelledby="your-move-h"><h2 id="your-move-h">Your move {count_html(owed)}</h2>'
+            f'<ol class="moves">{"".join(rows)}</ol></section>'), owed
 
 
 TALLY_CAP = 25
@@ -3796,10 +3864,8 @@ def render_dashboard(model: dict, repo_url: str | None) -> str:
     facts_stamp = "never" if age is None else (f"{int(age // 60)} min ago" if age >= 60 else "just now")
     stale = age is None or age > DASHBOARD_STALE_SECONDS
     parts = []
-    if model["loose_needs"]:
-        owed = len(model["loose_needs"])
-        parts.append(f'<section class="tribute-owed slip" aria-labelledby="tribute-owed"><h2 id="tribute-owed">Tribute owed {count_html(owed)}</h2>'
-                     f'<ul class="tributes">{"".join(need_html(n) for n in model["loose_needs"])}</ul></section>')
+    moves, owed_moves = moves_html(model, repo_url)
+    parts.append(moves)
     if model["groups"]:
         parts.append('<div class="table">')
     for at, group in enumerate(model["groups"]):
@@ -3809,22 +3875,24 @@ def render_dashboard(model: dict, repo_url: str | None) -> str:
             fact, who = item["fact"], item["who"]
             number = item["number"]
             href = f'{repo_url}/pull/{number}' if repo_url else "#"
-            chips = []
-            if fact:
-                chips.append('<span class="chip {}">{}</span>'.format(*review_chip(fact)))
-                word = fact.get("checks") or "good"
-                chips.append(f'<span class="chip {escape(word)}">{escape(CHECK_LABELS.get(word, word))}</span>')
-                if fact.get("mergeable") == "CONFLICTING":
-                    chips.append('<span class="chip bad">conflicts with base</span>')
+            kind, tag, line = card_line(who)
+            chips = [f'<span class="chip {escape(tone)}">{escape(label)}</span>' for tone, label in card_chips(fact, line)]
             if who.get("cost"):
                 chips.append(f'<span class="chip wait" title="{escape(who["cost"])}">restamp cost</span>')
             order = f'<span class="order" title="landing order in this group">{item["position"]}</span>' if item.get("position") else ""
-            title = escape(fact.get("title") or "")
+            raw_title = fact.get("title") or ""
+            part = STACK_PART.match(raw_title)
+            title = escape(STACK_PART.sub("", raw_title)) or f"#{number}"
             base = fact.get("base") or ""
-            base_html = f' · on <code>{escape(base)}</code>' if base and item["depth"] == 0 and base not in ("main", "master") else ""
-            migration = f' · migration {escape(item["migration"])}' if item.get("migration") else ""
             session = item.get("session") or {}
-            owner = f' · {escape(session.get("name") or item.get("task") or "")}' if item.get("task") else (" · pinned" if item.get("pinned") else "")
+            meta = [
+                "after the card above" if item["depth"] else "",
+                part.group(1) if part else "",
+                (session.get("name") or item.get("task") or "") if item.get("task") else ("pinned" if item.get("pinned") else ""),
+                f"on {base}" if base and item["depth"] == 0 and base not in ("main", "master") else "",
+                f"migration {item['migration']}" if item.get("migration") else "",
+            ]
+            meta_html = " · ".join(escape(m) for m in meta if m)
             cost_html = f'<p class="meta cost">{escape(who["cost"])}</p>' if who.get("cost") else ""
             note = item.get("note")
             note_html = f'<p class="note">{escape(note["text"])} <small>({escape(clock(note.get("at")))})</small></p>' if note else ""
@@ -3832,12 +3900,12 @@ def render_dashboard(model: dict, repo_url: str | None) -> str:
             margin = f'<span class="margin-tally" title="tribute owed on this PR">{count_html(owed)}<span>owed</span></span>' if owed else ""
             needs_html = f'<ul class="tributes">{"".join(need_html(n) for n in item["needs"])}</ul>' if item["needs"] else ""
             layer = f' layer depth-{item["depth"]}" style="--depth:{item["depth"]}' if item["depth"] else ""
-            waits = '<span class="waits">waits on the card above</span>' if item["depth"] else ""
+            yours = " yours" if who["kind"] == "jason" and who.get("why") == MERGE_WHY else ""
+            chips_html = f'<div class="chips">{"".join(chips)}</div>' if chips else ""
             parts.append(
-                f'<li class="card{layer}"><div class="card-head"><a class="num" href="{escape(href)}">{waits}{order}#{number}</a>{margin}</div>'
-                f'<p class="line"><span class="who who-{escape(who["kind"])}">{escape(who["actor"])}</span>{escape(who["why"])}</p>'
-                f'<p class="meta">{title}{owner}{base_html}{migration}</p>{cost_html}{note_html}{needs_html}'
-                f'<div class="chips">{"".join(chips)}</div></li>')
+                f'<li class="card{yours}{layer}"><div class="card-head">{order}<h3 class="title">{title}</h3><a class="num" href="{escape(href)}">#{number}</a>{margin}</div>'
+                f'<p class="line"><span class="who who-{escape(kind)}">{escape(tag)}</span>{escape(line)}</p>'
+                f'<p class="meta">{meta_html}</p>{cost_html}{note_html}{needs_html}{chips_html}</li>')
         parts.append("</ul></section>")
     if model["groups"]:
         parts.append("</div>")
@@ -3845,9 +3913,11 @@ def render_dashboard(model: dict, repo_url: str | None) -> str:
         parts.append('<p class="empty slip">No spoils recorded for this raid yet. Raiders\' PRs are recorded as they are opened; <code>warband.py prs pin &lt;n&gt;</code> adds one from outside the raid.</p>')
     stale_html = ' <span class="stale">(stale: run reconcile or open /show-slate)</span>' if stale else ""
     name = escape(str(model.get("run") or "Raid"))
-    totals_html = "".join(
-        f'<span class="total{" mine" if key == "jason" else ""}">{count_html(totals[key])} {label}</span>'
-        for key, label in (("jason", "await you"), ("questions", "questions for you"), ("ready", "ready to land"), ("held", "held"), ("open", "open")))
+    # the first count is the your-move slip's own, so the header and the slip never disagree, and it links there
+    totals_html = f'<a class="total mine" href="#your-move">{count_html(owed_moves)} your move</a>'
+    totals_html += "".join(
+        f'<span class="total">{count_html(totals[key])} {label}</span>'
+        for key, label in (("questions", "questions for you"), ("ready", "ready to land"), ("held", "held"), ("open", "open")))
     return f"""<!doctype html>
 <html lang="en-GB"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -3861,7 +3931,7 @@ def render_dashboard(model: dict, repo_url: str | None) -> str:
 <header class="slip"><h1>Spoils of {name}</h1><span class="stamp">Drawn {escape(clock(model["at"]))} · GitHub facts {facts_stamp}{stale_html}</span>
 <div class="totals">{totals_html}</div></header>
 {"".join(parts)}
-<footer class="slip">The tag leading each card is who moves next, derived from GitHub and the ledger's holds and tribute; "restamp cost" names the PRs whose migrations would need renaming if this one lands first; a numbered badge is the stack's landing order in its column, and a card set in under another waits on it. A note on a card is the chief's and disappears once the PR moves. Every count is drawn in tally marks; numerals name things (PRs, tribute, landing order). This page is local to this machine and reloads every minute.</footer>
+<footer class="slip">The tag leading each card is who moves next. A numbered badge is the landing order in its column; a card set in under another lands after it. A note on a card is the chief's and disappears once the PR moves. This page is local to this machine and reloads every minute.</footer>
 </main></body></html>
 """
 
