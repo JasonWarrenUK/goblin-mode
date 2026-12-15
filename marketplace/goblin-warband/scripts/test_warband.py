@@ -3891,6 +3891,13 @@ class Dashboard(unittest.TestCase):
         self.assertNotIn("the human", card)
         self.assertNotIn('<span class="chip good">approved</span>', card, "the line already says approved")
 
+    def test_a_chip_stays_when_a_tribute_on_its_pr_happens_to_name_it(self):
+        self.seed_facts(n7={**self.READY, "checks": "bad"})
+        self.box.mc("prs", "add", "7", "--task", "T", session="coord-1")
+        self.box.mc("needs", "add", "--kind", "action", "--pr", "7", "--why", "fix the checks failing on staging", session="coord-1")
+        card = self.card_of((self.dir / "dashboard.html").read_text(), 7)
+        self.assertIn('<span class="chip bad">checks failing</span>', card)
+
     def test_a_layer_names_the_pr_below_instead_of_borrowing_its_reason(self):
         below = {**self.READY, "review_decision": "", "requested": ["max"], "approved_by": []}
         self.seed_facts(n7=below, n8={**self.READY, "head": "def", "head_branch": "feat/b", "base": "feat/a"})

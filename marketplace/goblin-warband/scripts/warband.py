@@ -3878,7 +3878,7 @@ def render_dashboard(model: dict, repo_url: str | None) -> str:
             number = item["number"]
             href = f'{repo_url}/pull/{number}' if repo_url else "#"
             kind, tag, line = card_line(who)
-            chips = [f'<span class="chip {escape(tone)}">{escape(label)}</span>' for tone, label in card_chips(fact, line)]
+            chips = [f'<span class="chip {escape(tone)}">{escape(label)}</span>' for tone, label in card_chips(fact, "" if kind == "hold" or (who.get("why") or "").startswith("tribute #") else line)]
             if who.get("cost"):
                 chips.append(f'<span class="chip wait" title="{escape(who["cost"])}">restamp cost</span>')
             order = f'<span class="order" title="landing order in this group">{item["position"]}</span>' if item.get("position") else ""
