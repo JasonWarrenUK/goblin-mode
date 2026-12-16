@@ -542,10 +542,9 @@ def crew_for(run: dict, cwd: str | None, session_id: str | None, sessions: dict[
     for entry in run.get("crew", []):
         if row and (entry.get("task") == row.get("task") or (entry.get("worktree") and row.get("worktree") and same_path(entry["worktree"], row["worktree"]))):
             return entry
-    for entry in run.get("crew", []):
-        if inside(cwd, entry.get("worktree")):
-            return entry
-    return None
+    # the deepest worktree wins: a raider planned on the main checkout contains every worktree under it, so first-match would claim them all
+    matches = [entry for entry in run.get("crew", []) if inside(cwd, entry.get("worktree"))]
+    return max(matches, key=lambda entry: len(Path(entry["worktree"]).resolve().parts), default=None)
 
 
 # ---------------------------------------------------------------- command parsing and gates
@@ -2944,12 +2943,15 @@ def join_locked(args, ledger: Ledger) -> int:
     who = identity(session_id)
     cwd = os.path.abspath(args.cwd)
     plan = crew_for(run, cwd, session_id, ledger.sessions())
+    worktree = str(toplevel(cwd) or cwd)
+    row = ledger.sessions().get(session_id, {})
+    # a worktree nested in a planned one is not that raider's: a fresh session there would take its task, or adopt its row and dibs
+    if plan and not row and not same_path(plan.get("worktree") or "", worktree):
+        plan = None
     if args.planned and plan is None:
         raise Refusal("not in a planned worktree")
     task = args.task or (plan or {}).get("task") or ""
     branch = args.branch or run_git(cwd, "branch", "--show-current") or (plan or {}).get("branch") or ""
-    worktree = str(toplevel(cwd) or cwd)
-    row = ledger.sessions().get(session_id, {})
     if not row and plan:
         # a session restarted fresh or cleared in a planned worktree carries on the old row: its state, PR, summary and slots
         old = stale_row_for(ledger, plan, who)
@@ -4439,6 +4441,12 @@ def assess(payload: dict) -> dict:
             worktree = me.get("worktree")
             if worktree and where is not None and not inside(where, worktree):
                 return {**out, "decision": "deny", "reason": f"You hold the dibs on the {label} for {worktree}, and this command would run in {where}. Run it from your own worktree (`cd {worktree}` first, as its own command)."}
+            # a holder planned on the main checkout contains every raider worktree under it; those are not its own
+            others = [*run.get("crew", []), *(row for sid, row in sessions.items() if sid != session_id)]
+            nested = next((entry for entry in others if entry.get("worktree") and worktree and where is not None
+                           and inside(entry["worktree"], worktree) and not same_path(entry["worktree"], worktree) and inside(where, entry["worktree"])), None)
+            if nested:
+                return {**out, "decision": "deny", "reason": f"You hold the dibs on the {label} for {worktree}, and this command would run in {where}, inside raider {nested.get('task') or nested.get('branch')}'s worktree. Run it from your own worktree (`cd {worktree}` first, as its own command)."}
             if where is None:
                 return {**out, "decision": "ask", "reason": f"You hold the dibs on the {label}, and the command's directory cannot be read from the line. Run the cd as its own command, then the task."}
             covered &= bool(spec.get("approve_in_slot"))

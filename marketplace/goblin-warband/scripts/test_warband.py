@@ -420,6 +420,31 @@ class LedgerFlow(unittest.TestCase):
         refused = self.box.mc("join", "--planned", session="crew-2", cwd=self.box.repo, expect=1)
         self.assertIn("not in a planned worktree", refused.stdout)
 
+    def test_a_worktree_nested_in_another_raiders_joins_under_its_own_task(self):
+        self.box.start()
+        # the outer raider is planned first, on the main checkout that contains every worktree under .claude/worktrees
+        self.box.mc("crew", "add", "--task", "graph", "--branch", "main", "--worktree", str(self.box.repo), session="coord-1")
+        self.box.mc("crew", "add", "--task", "hotfix", "--branch", "feat/a", "--worktree", str(self.box.worktree), session="coord-1")
+        (self.box.worktree / "scripts").mkdir()
+        joined = json.loads(self.box.mc("--json", "join", "--planned", session="crew-1", cwd=self.box.worktree / "scripts").stdout)
+        self.assertEqual(joined["task"], "hotfix")
+        self.assertEqual(joined["branch"], "feat/a")
+
+    def test_a_join_in_an_unplanned_nested_worktree_leaves_the_outer_raiders_row_alone(self):
+        self.box.start()
+        self.box.mc("crew", "add", "--task", "graph", "--branch", "main", "--worktree", str(self.box.repo), session="coord-1")
+        # outer-1 is not registered, as if its terminal had closed: its row is stale
+        self.box.mc("join", session="outer-1", cwd=self.box.repo)
+        self.box.mc("grant", "local-db", "--to", "graph", session="coord-1")
+        # a new session starts in the unplanned worktree under the checkout
+        for session, task in (("crew-2", ["--task", "stray"]), ("crew-3", [])):
+            joined = json.loads(self.box.mc("--json", "join", *task, session=session, cwd=self.box.worktree).stdout)
+            self.assertNotEqual(joined.get("task"), "graph", session)
+            self.assertNotIn("adopted_from", joined, session)
+        status = json.loads(self.box.mc("--json", "status").stdout)
+        self.assertEqual([slot["holder"] for slot in status["slots"]], ["outer-1"])
+        self.box.mc("join", "--planned", session="crew-4", cwd=self.box.worktree, expect=1)
+
     def test_session_start_context_finds_the_crew_for_a_cwd_in_another_case(self):
         variant = self.case_variant_of_worktree()
         self.box.start()
@@ -2939,6 +2964,45 @@ class Hooks(unittest.TestCase):
         verdict = self.decision("poetry run poe db-reset-local-anyway", cwd=self.box.repo)
         self.assertEqual(verdict["permissionDecision"], "deny")
         self.assertIn("this command would run in", verdict["permissionDecisionReason"])
+
+    def test_held_slot_from_a_raider_worktree_nested_in_the_holders_is_denied(self):
+        # the outer raider is planned on the main checkout, which contains the inner raider's worktree
+        self.box.mc("crew", "add", "--task", "graph", "--branch", "main", "--worktree", str(self.box.repo), session="coord-1")
+        self.box.mc("join", session="crew-2", cwd=self.box.repo)
+        self.box.mc("grant", "local-db", "--to", "graph", session="coord-1")
+        gated = "poetry run poe db-reset-local-anyway"
+        checked = json.loads(self.box.mc("check", "--command", gated, session="crew-2", cwd=self.box.worktree).stdout)
+        self.assertEqual(checked["decision"], "deny")
+        self.assertIn("10SE.2", checked["reason"])
+        # its own checkout outside the nested worktree stays covered
+        checked = json.loads(self.box.mc("check", "--command", gated, session="crew-2", cwd=self.box.repo).stdout)
+        self.assertIsNone(checked["decision"])
+
+    def test_held_slot_from_an_unplanned_raiders_nested_worktree_is_denied(self):
+        # the inner raider joined bare, so only its session row names the worktree
+        self.box.mc("crew", "add", "--task", "graph", "--branch", "main", "--worktree", str(self.box.repo), session="coord-1")
+        self.box.mc("join", session="crew-2", cwd=self.box.repo)
+        self.box.mc("grant", "local-db", "--to", "graph", session="coord-1")
+        self.box.register("crew-2", "graph", str(self.box.repo))  # live, so the stray join cannot adopt its row
+        inner = self.box.repo / ".claude" / "worktrees" / "stray"
+        git(self.box.repo, "worktree", "add", "-q", "-b", "feat/stray", str(inner), "main")
+        self.box.mc("join", "--task", "stray", session="crew-3", cwd=inner)
+        self.assertNotIn("stray", [entry.get("task") for entry in json.loads(self.box.mc("--json", "status").stdout).get("crew", [])])
+        checked = json.loads(self.box.mc("check", "--command", "poetry run poe db-reset-local-anyway", session="crew-2", cwd=inner).stdout)
+        self.assertEqual(checked["decision"], "deny")
+        self.assertIn("stray", checked["reason"])
+
+    def test_a_nested_raider_with_no_task_is_named_by_its_branch(self):
+        self.box.mc("crew", "add", "--task", "graph", "--branch", "main", "--worktree", str(self.box.repo), session="coord-1")
+        self.box.mc("join", session="crew-2", cwd=self.box.repo)
+        self.box.mc("grant", "local-db", "--to", "graph", session="coord-1")
+        self.box.register("crew-2", "graph", str(self.box.repo))
+        inner = self.box.repo / ".claude" / "worktrees" / "stray"
+        git(self.box.repo, "worktree", "add", "-q", "-b", "feat/stray", str(inner), "main")
+        self.box.mc("join", session="crew-3", cwd=inner)
+        checked = json.loads(self.box.mc("check", "--command", "poetry run poe db-reset-local-anyway", session="crew-2", cwd=inner).stdout)
+        self.assertEqual(checked["decision"], "deny")
+        self.assertIn("inside raider feat/stray's worktree", checked["reason"])
 
     def test_held_slot_moved_out_of_the_worktree_by_a_runner_is_denied(self):
         self.box.mc("grant", "local-db", "--to", "10SE.2", session="coord-1")

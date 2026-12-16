@@ -579,6 +579,32 @@ test('a session whose cwd differs in case from the crew plan asks the CLI to joi
 	expect(joins[0]).toContain('crew-9')
 })
 
+test('a session the CLI refuses to join is not asked again until the crew plan changes', async ($, on) => {
+	// an unplanned worktree under a raider planned on the repo root: the hook's prefix match says planned, the CLI says no
+	const root = { ...STATUS, sessions: [], run: { ...STATUS.run, crew: [{ ...STATUS.run.crew[0], worktree: '/code/app' }] } }
+	const replanned = { ...root, run: { ...root.run, crew: [...root.run.crew, { ...STATUS.run.crew[0], task: 'stray', worktree: '/code/app/.claude/worktrees/stray' }] } }
+	let plan: unknown = root
+	const refused = { verb: 'join', exitCode: 1, stdout: '', stderr: 'not in a planned worktree\n' }
+	const { calls } = world(on, 'crew-8', root, refused, { cwd: '/code/app/.claude/worktrees/stray', statusFor: () => ({ status: plan, delayMs: 0 }) })
+	on('tool.call', { tool: 'Bash' }, async () => ({ result: { stdout: '', stderr: '', interrupted: false } }))
+	await $.session.start({ cwd: '/code/app/.claude/worktrees/stray', surface: 'terminal', isInteractive: true })
+	await $.tool.call({ tool: 'Bash', command: 'python3 warband.py status' })
+	await $.tool.call({ tool: 'Bash', command: 'python3 warband.py status' })
+	expect(calls.filter(c => c.includes('join')).length).toBe(1)
+	plan = replanned
+	await $.tool.call({ tool: 'Bash', command: 'python3 warband.py status' })
+	expect(calls.filter(c => c.includes('join')).length).toBe(2)
+})
+
+test('a join that fails for any other reason is tried again on the next refresh', async ($, on) => {
+	const crashed = { verb: 'join', exitCode: 1, stdout: '', stderr: 'Traceback (most recent call last):\nOSError: disk full\n' }
+	const { calls } = world(on, 'crew-8', { ...STATUS, sessions: [] }, crashed, { cwd: '/code/app/.claude/worktrees/a' })
+	on('tool.call', { tool: 'Bash' }, async () => ({ result: { stdout: '', stderr: '', interrupted: false } }))
+	await $.session.start({ cwd: '/code/app/.claude/worktrees/a', surface: 'terminal', isInteractive: true })
+	await $.tool.call({ tool: 'Bash', command: 'python3 warband.py status' })
+	expect(calls.filter(c => c.includes('join')).length).toBe(2)
+})
+
 test('a session outside every planned worktree is not asked to join', async ($, on) => {
 	const { calls } = world(on, 'crew-9', { ...STATUS, sessions: [] }, undefined, { cwd: '/code/app/.claude/worktrees/other' })
 	await $.session.start({ cwd: '/code/app/.claude/worktrees/other', surface: 'terminal', isInteractive: true })

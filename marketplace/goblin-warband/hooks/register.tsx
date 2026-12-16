@@ -50,6 +50,8 @@ let appliedSeq = 0
 let probedSeq = 0
 let tickInFlight = false
 let joining = false
+// the last `join --planned` the CLI refused, as session, cwd and crew plan; the same attempt is not made again
+let refusedJoin = ''
 
 type Ui = ReturnType<EngineInterface['ui']['resolve']>
 type Ran = { exitCode: number; stdout: string; stderr: string }
@@ -407,11 +409,16 @@ const place = async ($: EngineInterface, snap: Snapshot): Promise<void> => {
 			const worktree = c.worktree?.toLowerCase()
 			return worktree && (cwd === worktree || cwd.startsWith(worktree + '/'))
 		})
-		if (planned) {
+		// an unplanned worktree nested in a raider's planned on the repo root matches the prefix and is refused; asking again
+		// on every refresh costs a CLI run and the ledger lock each time, so a refusal stands until the session, cwd or plan moves;
+		// any other failure (a traceback, a held lock) is tried again on the next refresh
+		const attempt = JSON.stringify([sessionId, cwd, snap.run.crew.map(c => [c.task, c.worktree])])
+		if (planned && attempt !== refusedJoin) {
 			joining = true
 			try {
 				const joined = await run($, ['--session', sessionId, 'join', '--planned'])
 				isCrew = joined.exitCode === 0
+				refusedJoin = !isCrew && /not in a planned worktree/.test(reasonOf(joined, '')) ? attempt : ''
 				if (isCrew) {
 					$.ui.toast(`goblin-warband: joined raid ${snap.run.name}`)
 					await refresh($)
