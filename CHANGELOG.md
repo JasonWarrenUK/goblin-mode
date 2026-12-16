@@ -5,6 +5,12 @@ All notable changes to this project are documented here, newest first.
 
 ## [Unreleased]
 
+## [13.1.1] - 2026-12-16
+
+### Fixed
+
+- `goblin-warband` 1.2.1: a session in a raider's worktree nested inside another raider's joins as the nearer raider, a session in an unplanned nested worktree joins as itself and a dibs holder is kept out of the raider worktrees nested in its own. The register hook stops asking to join after the CLI refuses.
+
 ## [13.1.0] - 2026-12-16
 
 ### Added
@@ -718,7 +724,8 @@ All notable changes to this project are documented here, newest first.
 - A project with its own colour theme but no matching output file for what's being generated is now offered the right fix (`/theme-factory`) instead of silently falling back to the default global theme.
 - The light/system/dark toggle control now correctly shows which option is active immediately on page load, not only after the reader clicks a button.
 
-[Unreleased]: https://github.com/JasonWarrenUK/goblin-mode/compare/v13.1.0...HEAD
+[Unreleased]: https://github.com/JasonWarrenUK/goblin-mode/compare/v13.1.1...HEAD
+[13.1.1]: https://github.com/JasonWarrenUK/goblin-mode/compare/v13.1.0...v13.1.1
 [13.1.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v13.0.0...v13.1.0
 [13.0.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v12.2.0...v13.0.0
 [12.2.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v12.1.0...v12.2.0
