@@ -655,6 +655,45 @@ class LedgerFlow(unittest.TestCase):
             return 0, json.dumps(answer)
         return fake_sh
 
+    def _held_ignored_pr_a_raider_reports(self):
+        """#300 is held until #500 merges, then ignored; a working raider reports it, so the page draws it and must read #500."""
+        self.box.start()
+        self._crew_with_pr("10SE.2", "crew-1", "feat/a", 300)
+        self.box.mc("prs", "hold", "300", "--text", "after the auth change", "--lifts-on-pr", "500", session="coord-1")
+        self.box.mc("prs", "ignore", "300", session="coord-1")
+        asked = []
+        merged = {"state": "MERGED", "reviewDecision": "APPROVED", "reviewRequests": [], "latestReviews": [], "mergedAt": "2026-12-10T10:00:00Z"}
+        answer = self._gh({"300": {**merged, "state": "OPEN", "mergedAt": None}, "500": merged})
+
+        def recording_sh(argv, timeout=8, cwd=None):
+            if argv[:3] == ["gh", "pr", "view"]:
+                asked.append(argv[3])
+            return answer(argv, timeout, cwd)
+        return asked, recording_sh
+
+    def test_reconcile_reads_the_lift_pr_of_a_held_ignored_pr_a_raider_reports(self):
+        asked, recording_sh = self._held_ignored_pr_a_raider_reports()
+        self._reconcile_with(recording_sh)
+        self.assertIn("500", asked)
+
+    def test_dashboard_refresh_reads_the_lift_pr_of_a_held_ignored_pr_a_raider_reports(self):
+        asked, recording_sh = self._held_ignored_pr_a_raider_reports()
+        sys.path.insert(0, str(HERE))
+        import argparse
+        import contextlib
+        import io
+        import warband as mc_module
+        real = (mc_module.sh, mc_module.LEDGER_ROOT, mc_module.SESSIONS_DIR)
+        mc_module.sh = recording_sh
+        mc_module.LEDGER_ROOT = self.box.ledger_root
+        mc_module.SESSIONS_DIR = self.box.sessions
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                mc_module.cmd_dashboard(argparse.Namespace(cwd=str(self.box.repo), refresh=True, json=True, open=False))
+        finally:
+            mc_module.sh, mc_module.LEDGER_ROOT, mc_module.SESSIONS_DIR = real
+        self.assertIn("500", asked)
+
     def test_reconcile_flags_a_merged_pr_whose_row_is_not_done(self):
         self.box.start()
         self._crew_with_pr("10SE.2", "crew-1", "feat/a", 209)
@@ -3542,6 +3581,13 @@ class PrAttribution(unittest.TestCase):
         sessions = {"s": {"task": "BSU", "pr": 250}}
         self.assertEqual(self.mc.attribute_prs(self.run, sessions, {279: {"number": 279, "task": None}}, listing), {})
 
+    def test_a_branch_whose_first_word_is_not_its_tasks_name_carries_no_key(self):
+        # the Flume raid: R4's planned branch was enhance/add-desktop-moves, so `add` passed for R4's key and the MCP skill's
+        # feat/add-bulletin-skill (#192) was given to R4 and drawn under Interface
+        run = {"crew": [{"task": "R4", "branch": "enhance/add-desktop-moves"}, {"task": "10SE.2", "branch": "feat/10se2-search"}]}
+        listing = self.listing((192, "feat/add-bulletin-skill", "main"), (7, "feat/10se2-ranking", "main"))
+        self.assertEqual(self.mc.attribute_prs(run, {}, {}, listing), {7: "10SE.2"})
+
     def test_a_key_two_tasks_share_claims_nothing(self):
         run = {"crew": [{"task": "A", "branch": "feat/x-one"}, {"task": "B", "branch": "feat/x-two"}]}
         self.assertEqual(self.mc.attribute_prs(run, {}, {}, self.listing((1, "feat/x-three", "main"))), {})
@@ -3672,7 +3718,7 @@ class Dashboard(unittest.TestCase):
         page = (self.dir / "dashboard.html").read_text()
         self.assertIn("#7", page)
         self.assertIn("&lt;b&gt;Ship&lt;/b&gt; it", page)
-        self.assertIn("the merge is yours", page)
+        self.assertIn("merge it; approved, checks green, mergeable", page)
         self.assertNotIn("http", page.split("<body>")[0].replace("http-equiv", ""))  # nothing loads from the network
         out = json.loads(self.box.mc("--json", "dashboard").stdout)
         self.assertEqual(out["totals"]["ready"], 1)
@@ -3699,6 +3745,68 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(status["prs"]["mine"][0]["number"], 7)
         self.assertIn('<span class="name">New Zealand</span>', (self.dir / "dashboard.html").read_text())
 
+    def test_adding_or_pinning_an_ignored_pr_lifts_the_ignore(self):
+        base = {"state": "OPEN", "review_decision": "", "requested": [], "changes_requested_by": [], "approved_by": [], "base": "main",
+                "head": "abc", "head_branch": "feat/a", "mergeable": "MERGEABLE", "draft": False, "checks": "good", "title": "t", "author": "jw"}
+        self.seed_facts(n161=base, n162={**base, "head_branch": "feat/b", "head": "def"})
+        # drawn first, so the check after the ignore proves the ignore hid it
+        self.box.mc("prs", "add", "161", "--task", "T", session="coord-1")
+        self.assertIn("#161", (self.dir / "dashboard.html").read_text())
+        self.box.mc("prs", "ignore", "161", session="coord-1")
+        self.box.mc("prs", "ignore", "162", session="coord-1")
+        self.assertNotIn("#161", (self.dir / "dashboard.html").read_text())
+        self.box.mc("prs", "add", "161", "--task", "T", session="coord-1")
+        self.box.mc("prs", "pin", "162", "--group", "Graph readability", session="coord-1")
+        rows = {r["number"]: r for r in json.loads(self.box.mc("--json", "prs", "list").stdout)}
+        self.assertNotIn("ignored", rows[161])
+        self.assertNotIn("ignored", rows[162])
+        page = (self.dir / "dashboard.html").read_text()
+        self.assertIn("#161", page)
+        self.assertIn("#162", page)
+        self.assertIn("Graph readability", page)
+
+    def test_a_raiders_reported_pr_is_drawn_even_when_recorded_as_ignored(self):
+        base = {"state": "OPEN", "review_decision": "", "requested": [], "changes_requested_by": [], "approved_by": [], "base": "main",
+                "head": "abc", "head_branch": "feat/a", "mergeable": "MERGEABLE", "draft": False, "checks": "good", "title": "t", "author": "jw"}
+        self.seed_facts(n161=base)
+        self.box.mc("prs", "ignore", "161", session="coord-1")
+        self.box.mc("join", session="crew-1", cwd=self.box.worktree)
+        self.box.mc("report", "--state", "pr-ready", "--pr", "161", session="crew-1", cwd=self.box.worktree)
+        self.box.mc("dashboard")
+        page = (self.dir / "dashboard.html").read_text()
+        self.assertIn("#161", page)
+        # drawn under the raider's own task, not filed outside the raid by the ignore's empty task
+        self.assertNotIn("Outside the raid", page)
+
+    def test_a_finished_raiders_pr_stays_hidden_once_ignored(self):
+        base = {"state": "OPEN", "review_decision": "", "requested": [], "changes_requested_by": [], "approved_by": [], "base": "main",
+                "head": "abc", "head_branch": "feat/a", "mergeable": "MERGEABLE", "draft": False, "checks": "good", "title": "t", "author": "jw"}
+        self.seed_facts(n161=base)
+        self.box.mc("join", session="crew-1", cwd=self.box.worktree)
+        self.box.mc("report", "--state", "pr-ready", "--pr", "161", session="crew-1", cwd=self.box.worktree)
+        self.box.mc("report", "--state", "done", session="crew-1", cwd=self.box.worktree)
+        self.box.mc("dashboard")
+        self.assertIn("#161", (self.dir / "dashboard.html").read_text())
+        self.box.mc("prs", "ignore", "161", session="coord-1")
+        self.box.mc("dashboard")
+        self.assertNotIn("#161", (self.dir / "dashboard.html").read_text())
+
+    def test_a_working_raider_outranks_a_finished_one_on_the_same_unrecorded_pr(self):
+        base = {"state": "OPEN", "review_decision": "", "requested": [], "changes_requested_by": [], "approved_by": [], "base": "main",
+                "head": "abc", "head_branch": "feat/a", "mergeable": "MERGEABLE", "draft": False, "checks": "good", "title": "t", "author": "jw"}
+        self.box.mc("crew", "add", "--task", "U", "--branch", "feat/u", "--worktree", str(self.box.repo), session="coord-1")
+        self.seed_facts(n161=base)
+        # session files are read in name order, so the finished raider comes first
+        self.box.mc("join", "--task", "U", session="a-done", cwd=self.box.repo)
+        self.box.mc("report", "--state", "pr-ready", "--pr", "161", session="a-done", cwd=self.box.repo)
+        self.box.mc("report", "--state", "done", session="a-done", cwd=self.box.repo)
+        self.box.mc("join", session="b-work", cwd=self.box.worktree)
+        self.box.mc("report", "--state", "pr-ready", "--pr", "161", session="b-work", cwd=self.box.worktree)
+        self.box.mc("dashboard")
+        page = (self.dir / "dashboard.html").read_text()
+        self.assertNotIn('<span class="name">U</span>', page)
+        self.assertIn('<span class="name">T</span>', page)
+
     def test_a_question_shows_on_its_prs_line(self):
         base = {"state": "OPEN", "review_decision": "", "requested": ["max"], "changes_requested_by": [], "approved_by": [], "base": "main",
                 "head": "abc", "head_branch": "feat/a", "mergeable": "MERGEABLE", "draft": False, "checks": "good", "title": "t", "author": "jw"}
@@ -3721,6 +3829,16 @@ class Dashboard(unittest.TestCase):
         self.assertEqual([m["number"] for m in out["mine"]], [272])
         self.assertEqual(out["totals"]["open"], 1, "the PR a hold waits on is read, never drawn as a row")
 
+    def test_a_hold_on_an_ignored_pr_a_raider_reports_still_lifts(self):
+        self.seed_facts(n272=self.READY, n500={**self.READY, "state": "MERGED", "head_branch": "colleague/x", "head": "zzz"})
+        self.box.mc("prs", "hold", "272", "--text", "after the auth change", "--lifts-on-pr", "500", session="coord-1")
+        self.box.mc("prs", "ignore", "272", session="coord-1")
+        self.box.mc("join", session="crew-1", cwd=self.box.worktree)
+        self.box.mc("report", "--state", "pr-ready", "--pr", "272", session="crew-1", cwd=self.box.worktree)
+        out = json.loads(self.box.mc("--json", "dashboard").stdout)
+        self.assertEqual(out["totals"]["held"], 0)
+        self.assertEqual(out["totals"]["open"], 1)
+
     def test_the_pr_a_hold_waits_on_is_never_taken_for_a_layer_below_another_row(self):
         # #11 is based on the colleague's branch; #500 is that branch's PR, read only because #10's hold names it
         self.seed_facts(n10=self.READY, n11={**self.READY, "head": "def", "head_branch": "feat/b", "base": "colleague/x"},
@@ -3731,6 +3849,70 @@ class Dashboard(unittest.TestCase):
         out = json.loads(self.box.mc("--json", "dashboard").stdout)
         self.assertEqual([m["number"] for m in out["mine"]], [11])
         self.assertEqual(out["mine"][0]["why"], "approved, checks green, mergeable; the merge is yours")
+
+    def card_of(self, page, number):
+        """The card that links PR `number`, from its <li> to the next."""
+        return next(c for c in page.split('<li class="card')[1:] if f'>#{number}</a>' in c)
+
+    def test_your_move_lists_each_merge_and_question_with_its_pr_title(self):
+        waiting = {**self.READY, "review_decision": "", "requested": ["max"], "approved_by": [], "head": "def", "head_branch": "feat/b", "title": "Second thing"}
+        self.seed_facts(n7={**self.READY, "title": "Ship the ledger"}, n9=waiting)
+        self.box.mc("prs", "add", "7", "--task", "T", session="coord-1")
+        self.box.mc("prs", "add", "9", "--task", "T", session="coord-1")
+        self.box.mc("needs", "add", "--kind", "question", "--why", "Germany before New Zealand?", session="coord-1")
+        page = (self.dir / "dashboard.html").read_text()
+        moves = page.split('<section class="your-move')[1].split("</section>")[0]
+        self.assertIn("Merge", moves)
+        self.assertIn("Ship the ledger", moves)
+        self.assertIn(">#7</a>", moves)
+        self.assertIn("Answer", moves)
+        self.assertIn("Germany before New Zealand?", moves)
+        self.assertNotIn("#9", moves, "a PR waiting on its reviewer is not your move")
+        self.assertNotIn("tribute-owed", page, "the question is listed under your move, not in a slip of its own")
+        self.assertIn('href="#your-move"', page.split("</header>")[0])
+        self.assertTrue(self.card_of(page, 7).startswith(' yours"'), "the card you merge is ringed")
+        self.assertNotIn("yours", self.card_of(page, 9).split(">")[0])
+
+    def test_your_move_says_so_when_nothing_waits_on_you(self):
+        self.seed_facts(n9={**self.READY, "review_decision": "", "requested": ["max"], "approved_by": []})
+        self.box.mc("prs", "add", "9", "--task", "T", session="coord-1")
+        self.box.mc("needs", "done", "1", session="coord-1")  # the raider's launch line, which crew add puts on the list
+        page = (self.dir / "dashboard.html").read_text()
+        self.assertIn("Nothing waits on you.", page.split('<section class="your-move')[1].split("</section>")[0])
+        self.assertIn('<span class="sr">0</span> your move', page)
+
+    def test_a_card_is_headed_by_its_pr_title_and_you_are_called_you(self):
+        self.seed_facts(n7={**self.READY, "title": "Ship the ledger"})
+        self.box.mc("prs", "add", "7", "--task", "T", session="coord-1")
+        card = self.card_of((self.dir / "dashboard.html").read_text(), 7)
+        self.assertIn('<h3 class="title">Ship the ledger</h3>', card)
+        self.assertLess(card.index('class="title"'), card.index(">#7</a>"))
+        self.assertIn('who-jason">you</span>merge it; approved, checks green, mergeable', card)
+        self.assertNotIn("the human", card)
+        self.assertNotIn('<span class="chip good">approved</span>', card, "the line already says approved")
+
+    def test_a_chip_stays_when_a_tribute_on_its_pr_happens_to_name_it(self):
+        self.seed_facts(n7={**self.READY, "checks": "bad"})
+        self.box.mc("prs", "add", "7", "--task", "T", session="coord-1")
+        self.box.mc("needs", "add", "--kind", "action", "--pr", "7", "--why", "fix the checks failing on staging", session="coord-1")
+        card = self.card_of((self.dir / "dashboard.html").read_text(), 7)
+        self.assertIn('<span class="chip bad">checks failing</span>', card)
+
+    def test_a_layer_names_the_pr_below_instead_of_borrowing_its_reason(self):
+        below = {**self.READY, "review_decision": "", "requested": ["max"], "approved_by": []}
+        self.seed_facts(n7=below, n8={**self.READY, "head": "def", "head_branch": "feat/b", "base": "feat/a"})
+        self.box.mc("prs", "add", "7", "--task", "T", session="coord-1")
+        self.box.mc("prs", "add", "8", "--task", "T", session="coord-1")
+        page = (self.dir / "dashboard.html").read_text()
+        layer = self.card_of(page, 8)
+        self.assertIn('>#7</span>lands first; this one is approved', layer)
+        self.assertNotIn("waiting for a review", layer)
+        self.assertNotIn("max", layer)
+        self.assertIn("after the card above", layer)
+        own = self.card_of(page, 7)
+        self.assertIn('who-reviewer">max</span>to review', own)
+        self.assertNotIn("awaiting review", own, "the line names the reviewer")
+        self.assertIn("checks green", own)
 
     def test_the_page_summary_and_status_agree_on_what_is_yours(self):
         # #8 sits on #7; both are ready, so #8 only lands after #7 and is the same action as #7
@@ -3816,7 +3998,7 @@ class Dashboard(unittest.TestCase):
             self.assertGreaterEqual(ratio(tokens[layer_ink], tokens["--card-dark"]), 4.5)
             # an agreed tribute is a tribute slip drawn at full ink: its ratio is the slip's
             self.assertGreaterEqual(ratio(tokens[colour_of(".tributes .agreed") or tribute_ink], tokens[tribute_ground]), 4.5)
-        for selector in (".meta", ".num .waits", ".note small", ".tributes .agreed"):
+        for selector in (".meta", ".where", ".note small", ".tributes .agreed"):
             rule = re.search(re.escape(selector) + r" \{([^}]*)\}", css).group(1)
             self.assertNotIn("opacity", rule, f"{selector} thins its ink below the ratio")
 

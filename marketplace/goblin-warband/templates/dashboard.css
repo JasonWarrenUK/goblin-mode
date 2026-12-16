@@ -29,13 +29,26 @@ h1 { font: 700 2rem/1.1 var(--font-display); margin: 0; overflow-wrap: anywhere;
 .tally .five::after { content: ""; position: absolute; left: -3px; right: -3px; top: 45%; height: 2px; border-radius: 1px; background: currentColor; transform: rotate(-24deg); }
 .tally .more { font: .8rem/1 var(--font-marker); }
 
-/* the tribute owed outside any PR: a slip of its own above the table */
-.tribute-owed { margin-top: calc(var(--space) * 3); }
+/* your move: every merge that is the user's and every tribute owed, in one slip above the table, so nothing that waits on
+   the user is left to be found among the cards */
+.total { color: inherit; text-decoration: none; }
+a.total:hover, a.total:focus-visible { text-decoration: underline; }
+.your-move { margin-top: calc(var(--space) * 3); border-left: 6px solid var(--slime); }
+.your-move h2 { color: var(--slip-ink); }
+.moves { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.moves > li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto; gap: 2px calc(var(--space) * 2); align-items: baseline; padding: var(--space) calc(var(--space) * 1.25); border-top: 1px dashed var(--slip-line); }
+.moves > li:first-child { border-top: 0; }
+.moves > li.agreed { font-style: italic; }
+.verb { font: 1.1rem/1.2 var(--font-marker); color: var(--slip-accent); }
+.what { font: 600 1rem/1.4 var(--font-print); overflow-wrap: anywhere; }
+.what .cmd { font-weight: 400; }
+.ref { font: 1rem/1 var(--font-marker); color: inherit; white-space: nowrap; }
+.where { grid-column: 2 / 4; font: .85rem/1.4 var(--font-print); }
+.your-move .none { margin: 0; font: 1rem/1.5 var(--font-body); }
 
 /* the table: one column per group, as many as the width holds */
 .table { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: calc(var(--space) * 4) calc(var(--space) * 3); margin-top: calc(var(--space) * 4); align-items: start; }
 h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space) calc(var(--space) * 1.5); margin: 0 0 calc(var(--space) * 2); font: 700 1.35rem/1.2 var(--font-display); color: var(--ink); }
-.tribute-owed h2 { color: var(--slip-ink); }
 .cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: calc(var(--space) * 3); }
 
 /* a card: the PR, taped down; a layered PR sits a little in, on darker card, under the one it waits on. Its ink is the
@@ -46,11 +59,14 @@ h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space) calc
 .card::before { content: ""; position: absolute; top: -9px; left: 50%; width: 76px; height: 18px; margin-left: -38px; background: var(--tape); transform: rotate(-4deg); box-shadow: 0 1px 0 var(--blot); }
 .card.layer { margin-left: calc(var(--depth, 0) * 18px); background: var(--card-dark); color: var(--slip); }
 .card.layer::before { width: 44px; margin-left: -22px; transform: rotate(5deg); }
-.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space); }
-.num { font: 1.5rem/1 var(--font-marker); color: inherit; text-decoration: none; font-variant-numeric: tabular-nums; }
+/* the PR's title heads the card; its number is the link beside it */
+.card-head { display: flex; align-items: flex-start; gap: var(--space); }
+.card .title { flex: 1; margin: 0; font: 700 1.25rem/1.2 var(--font-display); overflow-wrap: anywhere; }
+.num { padding-top: 3px; font: 1rem/1 var(--font-marker); color: inherit; text-decoration: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .num:hover, .num:focus-visible { text-decoration: underline; text-decoration-thickness: 2px; }
-.num .waits { font: .8rem/1 var(--font-print); margin-right: 6px; }
-.order { display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; margin-right: 8px; border-radius: 50%; background: var(--slime); color: var(--on-slime); font: .85rem/1 var(--font-marker); vertical-align: 4px; }
+.order { flex: none; display: inline-grid; place-items: center; min-width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--slime); color: var(--on-slime); font: .85rem/1 var(--font-marker); }
+/* a card whose next move is the user's merge is ringed, so it can be found on the table as well as in the slip */
+.card.yours { outline: 4px solid var(--slime); outline-offset: 3px; }
 .margin-tally { display: inline-flex; align-items: center; gap: 6px; font: .8rem/1 var(--font-body); }
 .line { margin: calc(var(--space) * 1.25) 0 0; font-size: 1rem; }
 .meta { margin: 4px 0 0; font-size: .85rem; overflow-wrap: anywhere; }
@@ -81,6 +97,10 @@ code { font: .82rem/1.45 var(--font-mono); overflow-wrap: anywhere; }
 footer { margin-top: calc(var(--space) * 5); font: .85rem/1.5 var(--font-body); }
 footer.slip { transform: rotate(.3deg); }
 
+@media (max-width: 760px) {
+	.moves > li { grid-template-columns: 1fr; }
+	.where { grid-column: auto; }
+}
 @media (max-width: 520px) {
 	main { padding: calc(var(--space) * 2) var(--space) calc(var(--space) * 4); }
 	h1 { font-size: 1.6rem; }

@@ -4,9 +4,16 @@ All notable changes to this plugin are documented here, newest first.
 
 ## [Unreleased]
 
+### Changed
+
+- The spoils page opens with a "Your move" slip under the header: every PR that waits on your merge, with its title, then every tribute owed or agreed, questions included. It replaces the "Tribute owed" slip, says "Nothing waits on you" when that is so, and the header's first count is its own and links to it. A card waiting on your merge is ringed.
+- Each card is headed by its PR title, with the number as a link beside it and a title's "[1 of 3]" moved down beside the raider's name. Cards call you "you", a merge reads "merge it" before the facts behind it, a reviewer's line reads "max to review", and a layer that waits on the one below names that PR ("#202 lands first") instead of borrowing its reason. Chips no longer repeat what the line says, and the footer is shorter.
+
 ### Fixed
 
+- Reconcile no longer gives an unrecorded PR to a task because their branches start with the same word. A branch's first word counts as a task key only when it is the task's own name (`feat/bsu-...` for BSU); before, `add` from `enhance/add-desktop-moves` gave the unrelated `feat/add-bulletin-skill` PR to that task.
 - The spoils page and the PR watcher judge each check by its newest run, so an old cancelled run no longer marks a PR as failing. Skipped runs are ignored, so a skip cannot clear a failure. Where two checks share a name, the watcher shows the worse result.
+- An ignored PR comes back on the spoils page once it is brought into the raid: adding or pinning it lifts the ignore, and a raider still working on it shows it under that raider's task until the raider finishes. A hold on such a PR still lifts when the PR it waits on merges, and when two raiders report the same PR the one still working decides where it sits.
 
 ## [1.1.0] - 2026-11-20
 

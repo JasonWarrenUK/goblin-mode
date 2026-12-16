@@ -1540,7 +1540,7 @@ export const COMMANDS = [
 	{ name: 'dismiss-raider', verb: 'retire', description: 'Retire a raider whose work has landed and reclaim its worktree', argumentHint: '<task|branch|name> [dry]' },
 	{ name: 'show-spoils', verb: 'dashboard', description: 'Open the spoils page', argumentHint: '[refresh]' },
 	{ name: 'claim-spoils', verb: 'pin', description: 'Put a PR from outside the raid on the spoils page', argumentHint: '<pr> [group]' },
-	{ name: 'ignore-spoils', verb: 'ignore', description: 'Leave a PR off the spoils page', argumentHint: '<pr>' },
+	{ name: 'ignore-spoils', verb: 'ignore', description: 'Leave a PR off the spoils page until it is added, pinned or reported by a working raider', argumentHint: '<pr>' },
 ] as const
 
 const commandNamed = (verb: string): string => COMMANDS.find(c => c.verb === verb)?.name ?? verb
