@@ -5,6 +5,17 @@ All notable changes to this project are documented here, newest first.
 
 ## [Unreleased]
 
+## [13.2.0] - 2026-12-16
+
+### Added
+
+- The site has an icon in browser tabs and on phone home screens, shared with jason-warren.vercel.app.
+- `goblin-warband` 1.3.0: a dibs request can be withdrawn before it is granted, by the session that made it or by the chief, and reconcile names requests that have waited more than three hours.
+
+### Fixed
+
+- `goblin-warband` 1.3.0: the chief and sessions outside the raid no longer leave dibs requests nobody can grant, a raider's ungranted requests go when it is done and a redirect ahead of a gated word (`poe 2>/dev/null serve-local`) no longer gets a command past the dibs check.
+
 ## [13.1.1] - 2026-12-16
 
 ### Fixed
@@ -724,7 +735,8 @@ All notable changes to this project are documented here, newest first.
 - A project with its own colour theme but no matching output file for what's being generated is now offered the right fix (`/theme-factory`) instead of silently falling back to the default global theme.
 - The light/system/dark toggle control now correctly shows which option is active immediately on page load, not only after the reader clicks a button.
 
-[Unreleased]: https://github.com/JasonWarrenUK/goblin-mode/compare/v13.1.1...HEAD
+[Unreleased]: https://github.com/JasonWarrenUK/goblin-mode/compare/v13.2.0...HEAD
+[13.2.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v13.1.1...v13.2.0
 [13.1.1]: https://github.com/JasonWarrenUK/goblin-mode/compare/v13.1.0...v13.1.1
 [13.1.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v13.0.0...v13.1.0
 [13.0.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v12.2.0...v13.0.0
