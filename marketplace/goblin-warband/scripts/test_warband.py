@@ -2961,6 +2961,14 @@ class Hooks(unittest.TestCase):
         self.assertEqual(status["requests"][0]["resource"], "local-db")
         self.assertEqual(status["requests"][0]["session_id"], "crew-1")
 
+    def test_the_chiefs_gated_command_is_denied_and_logged_without_a_request(self):
+        verdict = self.decision("poetry run poe db-reset-local-anyway 2>&1", session="coord-1", cwd=self.box.repo)
+        self.assertEqual(verdict["permissionDecision"], "deny")
+        self.assertIn("The chief holds no dibs", verdict["permissionDecisionReason"])
+        self.assertEqual(json.loads(self.box.mc("--json", "status").stdout)["requests"], [])
+        log = [json.loads(line) for line in next(self.box.ledger_root.glob("*/log.jsonl")).read_text().splitlines()]
+        self.assertEqual([e["command"] for e in log if e["event"] == "attempt"], ["poe db-reset-local-anyway"])
+
     def test_held_slot_in_own_worktree_passes_with_context(self):
         self.box.mc("grant", "local-db", "--to", "10SE.2", session="coord-1")
         verdict = self.decision("cd apps/api && poetry run poe db-reset-local-anyway")

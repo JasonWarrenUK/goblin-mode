@@ -4392,7 +4392,8 @@ def assess(payload: dict) -> dict:
 
     A gated command needs the slot held by this session and must run inside
     the holder's worktree. Without the slot the refusal says who holds it and
-    how to ask; the attempt is recorded as a request so the board shows it.
+    how to ask; a raider's attempt is recorded as a request so the board shows
+    it, and the chief's is only logged.
     `covered` is true only when the whole line is gated commands this session
     holds (a `cd`, a `VAR=` prefix and a redirect aside), each runs in its
     worktree and is marked `approve_in_slot`: the mod's tool.check hook answers
@@ -4456,6 +4457,12 @@ def assess(payload: dict) -> dict:
             continue
         holder = f"held by {sessions.get(slot['holder'], {}).get('task') or slot['holder'][:8]} until {clock(slot.get('until'))}" if slot else "free, but not granted to you"
         req = {"resource": hit["resource"], "session_id": session_id, "minutes": None, "what": f"attempted: {hit['command']}"[:240], "at": now(), "command": hit["command"]}
+        if is_coordinator(run, session_id) and session_id not in sessions:
+            # the chief has no row to grant to, so a request of its own could never be answered; the attempt goes in the log alone
+            ledger.log("attempt", **req)
+            return {**out, "decision": "deny", "reason": (
+                f"`{hit['command']}` touches the {label}, a shared resource of goblin-warband raid {run['name']}. "
+                f"The chief holds no dibs. Have a raider run it under its own, or put the command on the tribute list for the user (warband_tribute).")}
         if session_id and not ledger.request_path(hit["resource"], session_id).exists():
             write_json(ledger.request_path(hit["resource"], session_id), req)
             ledger.log("attempt", **req)
