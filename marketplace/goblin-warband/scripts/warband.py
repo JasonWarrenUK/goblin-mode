@@ -92,6 +92,8 @@ SUBAGENT_EFFORT_FLOOR = "high"
 SUBAGENT_EFFORT_RAISED = ("low", "medium")  # the crew efforts whose launch line raises its subagents to the floor
 SEPARATORS = re.compile(r"^[();<>|&\n]+$")
 REDIRECT = re.compile(r"^&?[<>]+&?$")
+# the descriptor number of a redirect (`2>&1`, `2>/dev/null`): shlex splits it off as a word of the command. Quoted text is matched first, so it is kept as it is
+REDIRECT_FD = re.compile(r"""('[^']*'|"(?:\\.|[^"\\])*"|\\.)|(?<![^\s;|(])\d+(?=[<>])""", re.DOTALL)
 ASSIGNMENT = re.compile(r"^[A-Za-z_]\w*=")
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n(.*?)\n[ \t]*\2[ \t]*(?=\n|$)", re.DOTALL)
 
@@ -712,7 +714,7 @@ def simple_commands(command: str, cd_target: str | None = None, depth: int = 0) 
         heredocs.append(match.group(4))
         return " __HEREDOC_%d__ %s" % (len(heredocs) - 1, match.group(3))
 
-    text = HEREDOC.sub(lift, command)
+    text = REDIRECT_FD.sub(lambda match: match.group(1) or "", HEREDOC.sub(lift, command))
     lexer = shlex.shlex(text, posix=True, punctuation_chars="();<>|&\n")
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True

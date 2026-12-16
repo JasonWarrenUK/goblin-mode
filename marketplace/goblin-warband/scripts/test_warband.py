@@ -247,6 +247,14 @@ class GateMatching(unittest.TestCase):
             self.assertTrue(self.mc.opaque(command), command)
         self.assertFalse(self.mc.opaque("cd apps/api && poe serve-local > out.log 2>&1"))
 
+    def test_a_redirects_number_is_not_a_word_of_the_command(self):
+        for tail in ["2>&1", "> out.log 2>&1", "2>/dev/null", "2>&1 | tail -5", "1>out.log 2>err.log"]:
+            self.assertEqual(self.mc.simple_commands(f"poe serve-local {tail}")[0][0], ["poe", "serve-local"], tail)
+        self.assertEqual(self.mc.gated(self.config, "sh -c 'poe serve-local 2>&1'")[0]["command"], "poe serve-local")
+        # a number that is an argument stays, and so does one inside quotes
+        self.assertEqual(self.mc.simple_commands("sleep 2 > out.log")[0][0], ["sleep", "2"])
+        self.assertEqual(self.mc.simple_commands("echo 'a 2>b' \"c 3>d\"")[0][0], ["echo", "a 2>b", "c 3>d"])
+
 
 class LedgerFlow(unittest.TestCase):
     def setUp(self):
