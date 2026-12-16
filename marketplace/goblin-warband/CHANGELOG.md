@@ -4,6 +4,15 @@ All notable changes to this plugin are documented here, newest first.
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-16
+
+### Fixed
+
+- A session in a raider's worktree nested inside another raider's (one planned on the repo root, say) joins as the raider whose worktree sits closest around it; before, it took the outer raider's task.
+- A session in a nested worktree nobody planned joins as itself. Before, it took the outer raider's task and, when that session had stopped, its whole record with its PR and dibs. `join --planned` there now refuses with "not in a planned worktree".
+- A dibs holder whose worktree contains another raider's can no longer run its gated commands from inside that raider's worktree. The deny names the raider by its task, or by its branch when it joined with none.
+- The register hook stops asking to join after the CLI refuses, until the session, its directory or the crew plan changes; it used to run the CLI and take the ledger lock on every refresh. Any other failed join, such as a traceback, is tried again on the next refresh.
+
 ## [1.2.0] - 2026-12-16
 
 ### Changed
