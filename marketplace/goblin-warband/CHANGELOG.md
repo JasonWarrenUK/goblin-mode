@@ -4,6 +4,8 @@ All notable changes to this plugin are documented here, newest first.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-16
+
 ### Added
 
 - A dibs request can be taken back before it is granted: `warband_dibs` with action `withdraw` for your own, `warband_revoke` with `request_from` for the chief to withdraw anyone's (`warband.py request <resource> --withdraw [--for <session>]`). Before, a request nobody granted stayed on the slate until its file was deleted by hand.
