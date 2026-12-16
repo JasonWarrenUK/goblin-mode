@@ -5,6 +5,25 @@ All notable changes to this project are documented here, newest first.
 
 ## [Unreleased]
 
+## [13.1.0] - 2026-12-16
+
+### Added
+
+- GitHub's `gh-stack` skill is vendored in `skills/gh-stack/`, pinned to the CLI's v0.3.0 release and filed under the `branch` family.
+- The site's desk links back to Jason Warren's front door, and a missing page gets a 404 in the house style.
+- Under jason-warren.vercel.app the site sits beneath the core site's shared top bar and keeps one light or dark choice across both sites; on GitHub Pages it works as before.
+
+### Changed
+
+- `goblin-warband` 1.2.0: the spoils page opens with a "Your move" slip listing every PR that waits on your merge and every tribute owed, and each card is headed by its PR title.
+- The stacked PR reference covers gh stack v0.3.0: push and submit are atomic, and a rejected push that still exits 0 stops `branch-stack`.
+- `CLAUDE.md` asks for screenshots to be opened with `open` in the turn they are taken.
+
+### Fixed
+
+- `goblin-warband` 1.2.0: each check is judged by its newest run, reconcile matches a branch to a task only by the task's own name and an ignored PR comes back once it is added, pinned or worked on.
+- Mod names on the site wrap only at hyphens, and install commands wrap at spaces and `@`.
+
 ## [13.0.0] - 2026-12-05
 
 ### Breaking
@@ -699,7 +718,8 @@ All notable changes to this project are documented here, newest first.
 - A project with its own colour theme but no matching output file for what's being generated is now offered the right fix (`/theme-factory`) instead of silently falling back to the default global theme.
 - The light/system/dark toggle control now correctly shows which option is active immediately on page load, not only after the reader clicks a button.
 
-[Unreleased]: https://github.com/JasonWarrenUK/goblin-mode/compare/v13.0.0...HEAD
+[Unreleased]: https://github.com/JasonWarrenUK/goblin-mode/compare/v13.1.0...HEAD
+[13.1.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v13.0.0...v13.1.0
 [13.0.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v12.2.0...v13.0.0
 [12.2.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v12.1.0...v12.2.0
 [12.1.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v12.0.0...v12.1.0
