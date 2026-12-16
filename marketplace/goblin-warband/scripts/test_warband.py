@@ -845,6 +845,64 @@ class LedgerFlow(unittest.TestCase):
         self.assertEqual(result["prs"], [{"pr": 213, "task": "10SE.2", "state": "UNKNOWN", "waiting_on": "unknown (gh did not answer)"}])
         self.assertEqual([item["kind"] for item in result["drift"]], [])
 
+    def _requests(self):
+        return [(r["resource"], r["session_id"]) for r in json.loads(self.box.mc("--json", "status").stdout)["requests"]]
+
+    def _raider_calling_dibs(self):
+        self.box.start()
+        self.box.mc("crew", "add", "--task", "10SE.2", "--branch", "feat/a", "--worktree", str(self.box.worktree), session="coord-1")
+        self.box.mc("join", session="crew-1", cwd=self.box.worktree)
+        self.box.mc("request", "local-db", "--minutes", "15", "--what", "db tests", session="crew-1", cwd=self.box.worktree)
+
+    def test_a_session_withdraws_its_own_request_and_no_one_elses(self):
+        self._raider_calling_dibs()
+        self.box.register("crew-2", "other", str(self.box.repo))
+        self.box.mc("join", "--task", "R2", session="crew-2")
+        self.assertIn("waiting on it: 10SE.2", self.box.mc("request", "local-db", "--withdraw", session="crew-2", expect=1).stdout)
+        self.assertIn("only the chief", self.box.mc("request", "local-db", "--withdraw", "--for", "10SE.2", session="crew-2", expect=1).stdout)
+        self.assertEqual(self._requests(), [("local-db", "crew-1")])
+        self.box.mc("request", "local-db", "--withdraw", "--note", "scratch database instead", session="crew-1")
+        self.assertEqual(self._requests(), [])
+        self.assertIn("nobody", self.box.mc("request", "local-db", "--withdraw", session="crew-1", expect=1).stdout)
+        # without --withdraw, --for would otherwise call dibs in the caller's own name
+        self.box.mc("request", "local-db", "--for", "10SE.2", session="coord-1", expect=1)
+        self.assertEqual(self._requests(), [])
+
+    def test_the_chief_withdraws_any_request_and_held_dibs_stay(self):
+        self._raider_calling_dibs()
+        self.assertIn("--withdraw", self.box.mc("release", "local-db", session="coord-1", expect=1).stdout)
+        self.box.mc("request", "api-port", session="coord-1")
+        self.box.mc("request", "api-port", "--withdraw", session="coord-1")
+        self.assertEqual(self._requests(), [("local-db", "crew-1")])
+        self.box.mc("grant", "local-db", "--to", "10SE.2", session="coord-1")
+        self.box.mc("request", "local-db", "--minutes", "30", session="crew-1")
+        self.box.mc("request", "local-db", "--withdraw", "--for", "10SE.2", session="coord-1")
+        status = json.loads(self.box.mc("--json", "status").stdout)
+        self.assertEqual(status["requests"], [])
+        self.assertEqual(status["slots"][0]["holder"], "crew-1")
+
+    def test_a_raiders_requests_leave_the_slate_when_it_is_done(self):
+        self._raider_calling_dibs()
+        self.box.mc("request", "api-port", session="coord-1")
+        self.box.mc("report", "--state", "working", session="crew-1")
+        self.assertIn(("local-db", "crew-1"), self._requests())
+        self.box.mc("report", "--state", "done", session="crew-1")
+        self.assertEqual(self._requests(), [("api-port", "coord-1")])
+
+    def test_reconcile_names_a_request_nobody_answered_and_leaves_it_there(self):
+        self._raider_calling_dibs()
+        stale = lambda: [item for item in self._reconcile_with(self._gh({}))["drift"] if item["kind"] == "request-stale"]
+        self.assertEqual(stale(), [])
+        path = next(self.box.ledger_root.glob("*/requests/local-db__crew-1.json"))
+        request = json.loads(path.read_text())
+        path.write_text(json.dumps({**request, "at": request["at"] - 5 * 3600}))
+        self.assertIn("not granted after 5 hours", stale()[0]["detail"])
+        # a fresh request whose session is done: one written before `done` cleared them
+        self.box.mc("report", "--state", "done", session="crew-1")
+        path.write_text(json.dumps(request))
+        self.assertIn("its session is done", stale()[0]["detail"])
+        self.assertEqual(self._requests(), [("local-db", "crew-1")])
+
     def test_reconcile_flags_a_need_left_open_after_its_session_finished(self):
         self.box.start()
         self.box.mc("crew", "add", "--task", "10SE.2", "--branch", "feat/a", session="coord-1")

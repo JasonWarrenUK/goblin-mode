@@ -4,6 +4,17 @@ All notable changes to this plugin are documented here, newest first.
 
 ## [Unreleased]
 
+### Added
+
+- A dibs request can be taken back before it is granted: `warband_dibs` with action `withdraw` for your own, `warband_revoke` with `request_from` for the chief to withdraw anyone's (`warband.py request <resource> --withdraw [--for <session>]`). Before, a request nobody granted stayed on the slate until its file was deleted by hand.
+- Reconcile names a dibs request that has waited more than three hours, or whose session is done.
+
+### Fixed
+
+- A gated command the chief tries is refused and logged without a dibs request on the slate, since the chief has no row to grant to.
+- A raider's ungranted requests leave the slate when its row goes to `done`.
+- The number in a redirect (`2>&1`, `2>/dev/null`) is no longer read as a word of the command, so `pnpm db:reset 2>&1` is recorded as `pnpm db:reset`.
+
 ## [1.2.1] - 2026-12-16
 
 ### Fixed
