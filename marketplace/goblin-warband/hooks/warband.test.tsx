@@ -596,6 +596,15 @@ test('a session the CLI refuses to join is not asked again until the crew plan c
 	expect(calls.filter(c => c.includes('join')).length).toBe(2)
 })
 
+test('a join that fails for any other reason is tried again on the next refresh', async ($, on) => {
+	const crashed = { verb: 'join', exitCode: 1, stdout: '', stderr: 'Traceback (most recent call last):\nOSError: disk full\n' }
+	const { calls } = world(on, 'crew-8', { ...STATUS, sessions: [] }, crashed, { cwd: '/code/app/.claude/worktrees/a' })
+	on('tool.call', { tool: 'Bash' }, async () => ({ result: { stdout: '', stderr: '', interrupted: false } }))
+	await $.session.start({ cwd: '/code/app/.claude/worktrees/a', surface: 'terminal', isInteractive: true })
+	await $.tool.call({ tool: 'Bash', command: 'python3 warband.py status' })
+	expect(calls.filter(c => c.includes('join')).length).toBe(2)
+})
+
 test('a session outside every planned worktree is not asked to join', async ($, on) => {
 	const { calls } = world(on, 'crew-9', { ...STATUS, sessions: [] }, undefined, { cwd: '/code/app/.claude/worktrees/other' })
 	await $.session.start({ cwd: '/code/app/.claude/worktrees/other', surface: 'terminal', isInteractive: true })

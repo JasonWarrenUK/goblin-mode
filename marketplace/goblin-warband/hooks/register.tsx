@@ -410,14 +410,15 @@ const place = async ($: EngineInterface, snap: Snapshot): Promise<void> => {
 			return worktree && (cwd === worktree || cwd.startsWith(worktree + '/'))
 		})
 		// an unplanned worktree nested in a raider's planned on the repo root matches the prefix and is refused; asking again
-		// on every refresh costs a CLI run and the ledger lock each time, so a refusal stands until the session, cwd or plan moves
+		// on every refresh costs a CLI run and the ledger lock each time, so a refusal stands until the session, cwd or plan moves;
+		// any other failure (a traceback, a held lock) is tried again on the next refresh
 		const attempt = JSON.stringify([sessionId, cwd, snap.run.crew.map(c => [c.task, c.worktree])])
 		if (planned && attempt !== refusedJoin) {
 			joining = true
 			try {
 				const joined = await run($, ['--session', sessionId, 'join', '--planned'])
 				isCrew = joined.exitCode === 0
-				refusedJoin = isCrew ? '' : attempt
+				refusedJoin = !isCrew && /not in a planned worktree/.test(reasonOf(joined, '')) ? attempt : ''
 				if (isCrew) {
 					$.ui.toast(`goblin-warband: joined raid ${snap.run.name}`)
 					await refresh($)
