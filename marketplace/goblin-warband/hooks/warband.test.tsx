@@ -460,6 +460,36 @@ test('the tools hand the model the exact SendMessage lines instead of sending', 
 	expect(handoff(snap, [], 'hello')).toBe('')
 })
 
+test('a raider withdraws its own dibs request and is handed the line for the chief', async ($, on) => {
+	const { calls } = world(on, 'crew-1')
+	await $.session.start({ cwd: '/code/app', surface: 'terminal', isInteractive: true })
+	// @ts-ignore a plugin's own tool is in the input table only once a session has laid the MCP declarations beside the manifest
+	const answered = await $.tool.call({ tool: 'mcp__goblin-warband__warband_dibs', action: 'withdraw', resource: 'api-port', note: 'not needed' })
+	const call = calls.find(c => c.includes('request'))
+	expect(call).toEqual(expect.arrayContaining(['request', 'api-port', '--withdraw', '--note', 'not needed']))
+	expect(String(answered.result)).toMatch(/SendMessage to "mission control"/)
+})
+
+test('warband_revoke with request_from withdraws the request, releases nothing and tells a live asker', async ($, on) => {
+	const withdrawn = { verb: 'request', exitCode: 0, stdout: '{"withdrawn": "api-port", "session_id": "crew-1"}\n', stderr: '' }
+	const { calls } = world(on, 'coord-1', STATUS, withdrawn)
+	await $.session.start({ cwd: '/code/app', surface: 'terminal', isInteractive: true })
+	// @ts-ignore a plugin's own tool is in the input table only once a session has laid the MCP declarations beside the manifest
+	const answered = await $.tool.call({ tool: 'mcp__goblin-warband__warband_revoke', resource: 'api-port', request_from: '10SE.2' })
+	expect(calls.find(c => c.includes('request'))).toEqual(expect.arrayContaining(['--withdraw', '--for', '10SE.2']))
+	expect(calls.some(c => c.includes('release'))).toBe(false)
+	expect(String(answered.result)).toMatch(/SendMessage to "10se2": Dibs call withdrawn: api-port/)
+})
+
+test('withdrawing a finished raider’s request hands over no message', async ($, on) => {
+	const withdrawn = { verb: 'request', exitCode: 0, stdout: '{"withdrawn": "api-port", "session_id": "crew-1"}\n', stderr: '' }
+	world(on, 'coord-1', { ...STATUS, sessions: [{ ...STATUS.sessions[0], state: 'done', live: false }] }, withdrawn)
+	await $.session.start({ cwd: '/code/app', surface: 'terminal', isInteractive: true })
+	// @ts-ignore a plugin's own tool is in the input table only once a session has laid the MCP declarations beside the manifest
+	const answered = await $.tool.call({ tool: 'mcp__goblin-warband__warband_revoke', resource: 'api-port', request_from: '10SE.2' })
+	expect(String(answered.result)).toBe('dibs call withdrawn: api-port, 10SE.2')
+})
+
 test('the prompt gains the run section for crew only', async ($, on) => {
 	world(on, 'crew-1')
 	await $.session.start({ cwd: '/code/app', surface: 'terminal', isInteractive: true })

@@ -524,15 +524,15 @@ const TOOLS = [
 	},
 	{
 		name: 'warband_dibs',
-		description: 'Request or release the dibs on a shared resource (local database, API port, hosted window). A request records itself on the slate; the reply ends with the exact line to send the chief with SendMessage (what you will run, for how long). Wait for the grant message before running anything gated. A release records the results and hands you the line that tells the chief.',
+		description: 'Request or release the dibs on a shared resource (local database, API port, hosted window), or withdraw a request you no longer need. A request records itself on the slate; the reply ends with the exact line to send the chief with SendMessage (what you will run, for how long). Wait for the grant message before running anything gated. A release records the results and hands you the line that tells the chief.',
 		inputSchema: {
 			type: 'object',
 			properties: {
-				action: { type: 'string', enum: ['request', 'release'] },
+				action: { type: 'string', enum: ['request', 'release', 'withdraw'], description: 'withdraw takes back a request that has not been granted' },
 				resource: { type: 'string', description: 'a resource name from the project config, e.g. local-db' },
 				minutes: { type: 'number', description: 'request: how long you need' },
 				what: { type: 'string', description: 'request: exactly what you will run' },
-				note: { type: 'string', description: 'release: the results (tests passed, what the stack now holds)' },
+				note: { type: 'string', description: 'release: the results (tests passed, what the stack now holds); withdraw: why' },
 			},
 			required: ['action', 'resource'],
 		},
@@ -596,8 +596,16 @@ const TOOLS = [
 	},
 	{
 		name: 'warband_revoke',
-		description: 'Chief only: release the dibs another session holds (overdue, or the plan changed); the reply hands you the line that tells the holder.',
-		inputSchema: { type: 'object', properties: { resource: { type: 'string' }, note: { type: 'string' } }, required: ['resource'] },
+		description: 'Chief only: release the dibs another session holds (overdue, or the plan changed); the reply hands you the line that tells the holder. With `request_from`, withdraw a request that will not be granted instead; whoever holds the dibs keeps them.',
+		inputSchema: {
+			type: 'object',
+			properties: {
+				resource: { type: 'string' },
+				note: { type: 'string' },
+				request_from: { type: 'string', description: 'withdraw the waiting request of this session (task id, branch, session name or id), a finished one included' },
+			},
+			required: ['resource'],
+		},
 	},
 	{
 		name: 'warband_decree',
@@ -658,6 +666,13 @@ const serve = async ($: EngineInterface, name: ToolName, input: unknown): Promis
 				const who = row?.task || row?.branch || me.sessionId.slice(0, 8)
 				await refresh($)
 				return `${ran.stdout.trim()}${handoff(snap, [snap.run.coordinator.session_id], `dibs released: ${who}, ${resource}. ${note || 'no results given'}`)}`
+			}
+			if (arg(input, 'action') === 'withdraw') {
+				const note = arg(input, 'note')
+				const ran = await mine($, ['request', resource, '--withdraw', ...(note ? ['--note', note] : [])])
+				await refresh($)
+				if (ran.exitCode !== 0) return reasonOf(ran, 'withdraw refused')
+				return `${ran.stdout.trim()}${me.isCoordinator ? '' : handoff(snap, [snap.run.coordinator.session_id], ran.stdout.trim())}`
 			}
 			const minutes = argNum(input, 'minutes')
 			const what = arg(input, 'what')
@@ -760,6 +775,21 @@ const serve = async ($: EngineInterface, name: ToolName, input: unknown): Promis
 		case 'warband_revoke': {
 			if (!me.isCoordinator) return "only the chief's session revokes dibs."
 			const resource = arg(input, 'resource')
+			const from = arg(input, 'request_from')
+			if (from) {
+				// the CLI resolves the name among the sessions that are waiting, so a raider that is done or gone is found too
+				const ran = await mine($, ['--json', 'request', resource, '--withdraw', '--for', from, ...(arg(input, 'note') ? ['--note', arg(input, 'note')] : [])])
+				if (ran.exitCode !== 0) return reasonOf(ran, 'withdraw refused')
+				let asker = ''
+				try {
+					const parsed: unknown = JSON.parse(ran.stdout)
+					if (isRecord(parsed)) asker = str(parsed.session_id)
+				} catch {
+					// withdrawn all the same; without the id there is nobody to name
+				}
+				await refresh($)
+				return `dibs call withdrawn: ${resource}, ${from}${handoff(snap, others(snap).filter(id => id === asker), `Dibs call withdrawn: ${resource}. ${arg(input, 'note') || 'The chief will not grant it.'} Call dibs again if you still need them.`)}`
+			}
 			const slot = snap.slots.find(s => s.resource === resource)
 			const ran = await mine($, ['release', resource, ...(arg(input, 'note') ? ['--note', arg(input, 'note')] : [])])
 			if (ran.exitCode !== 0) return reasonOf(ran, 'revoke refused')

@@ -247,6 +247,17 @@ class GateMatching(unittest.TestCase):
             self.assertTrue(self.mc.opaque(command), command)
         self.assertFalse(self.mc.opaque("cd apps/api && poe serve-local > out.log 2>&1"))
 
+    def test_a_redirects_number_is_not_a_word_of_the_command(self):
+        for tail in ["2>&1", "> out.log 2>&1", "2>/dev/null", "2>&1 | tail -5", "1>out.log 2>err.log"]:
+            self.assertEqual(self.mc.simple_commands(f"poe serve-local {tail}")[0][0], ["poe", "serve-local"], tail)
+        self.assertEqual(self.mc.gated(self.config, "sh -c 'poe serve-local 2>&1'")[0]["command"], "poe serve-local")
+        # a redirect ahead of the gated word used to leave its number in between, and the command ran without dibs
+        for command in ["poe 2>/dev/null serve-local", "2>/dev/null poe serve-local"]:
+            self.assertEqual(len(self.mc.gated(self.config, command)), 1, command)
+        # a number that is an argument stays, and so does one inside quotes
+        self.assertEqual(self.mc.simple_commands("sleep 2 > out.log")[0][0], ["sleep", "2"])
+        self.assertEqual(self.mc.simple_commands("echo 'a 2>b' \"c 3>d\"")[0][0], ["echo", "a 2>b", "c 3>d"])
+
 
 class LedgerFlow(unittest.TestCase):
     def setUp(self):
@@ -836,6 +847,84 @@ class LedgerFlow(unittest.TestCase):
         result = self._reconcile_with(self._gh({"213": "hang"}))
         self.assertEqual(result["prs"], [{"pr": 213, "task": "10SE.2", "state": "UNKNOWN", "waiting_on": "unknown (gh did not answer)"}])
         self.assertEqual([item["kind"] for item in result["drift"]], [])
+
+    def _requests(self):
+        return [(r["resource"], r["session_id"]) for r in json.loads(self.box.mc("--json", "status").stdout)["requests"]]
+
+    def _old_request(self, resource, session_id):
+        # written by a version that recorded requests from sessions nobody could grant to
+        folder = next(self.box.ledger_root.glob("*/run.json")).parent / "requests"
+        folder.mkdir(exist_ok=True)
+        (folder / f"{resource}__{session_id}.json").write_text(json.dumps({"resource": resource, "session_id": session_id, "minutes": None, "what": "attempted: x", "at": time.time(), "command": "x"}))
+
+    def _raider_calling_dibs(self):
+        self.box.start()
+        self.box.mc("crew", "add", "--task", "10SE.2", "--branch", "feat/a", "--worktree", str(self.box.worktree), session="coord-1")
+        self.box.mc("join", session="crew-1", cwd=self.box.worktree)
+        self.box.mc("request", "local-db", "--minutes", "15", "--what", "db tests", session="crew-1", cwd=self.box.worktree)
+
+    def test_a_session_withdraws_its_own_request_and_no_one_elses(self):
+        self._raider_calling_dibs()
+        self.box.register("crew-2", "other", str(self.box.repo))
+        self.box.mc("join", "--task", "R2", session="crew-2")
+        self.assertIn("waiting on it: 10SE.2", self.box.mc("request", "local-db", "--withdraw", session="crew-2", expect=1).stdout)
+        refused = self.box.mc("request", "local-db", "--withdraw", "--for", "10SE.2", session="crew-2", expect=1).stdout
+        self.assertIn("only the chief", refused)
+        self.assertNotIn("slash command", refused)
+        self.assertEqual(self._requests(), [("local-db", "crew-1")])
+        self.box.mc("request", "local-db", "--withdraw", "--note", "scratch database instead", session="crew-1")
+        self.assertEqual(self._requests(), [])
+        self.assertIn("nobody", self.box.mc("request", "local-db", "--withdraw", session="crew-1", expect=1).stdout)
+        # without --withdraw, --for would otherwise call dibs in the caller's own name
+        self.box.mc("request", "local-db", "--for", "10SE.2", session="coord-1", expect=1)
+        self.assertEqual(self._requests(), [])
+
+    def test_the_chief_withdraws_any_request_and_held_dibs_stay(self):
+        self._raider_calling_dibs()
+        self.assertIn("--withdraw", self.box.mc("release", "local-db", session="coord-1", expect=1).stdout)
+        self._old_request("api-port", "coord-1")
+        self.box.mc("request", "api-port", "--withdraw", session="coord-1")
+        self.assertEqual(self._requests(), [("local-db", "crew-1")])
+        self.box.mc("grant", "local-db", "--to", "10SE.2", session="coord-1")
+        self.box.mc("request", "local-db", "--minutes", "30", session="crew-1")
+        self.box.mc("request", "local-db", "--withdraw", "--for", "10SE.2", session="coord-1")
+        status = json.loads(self.box.mc("--json", "status").stdout)
+        self.assertEqual(status["requests"], [])
+        self.assertEqual(status["slots"][0]["holder"], "crew-1")
+
+    def test_a_raiders_requests_leave_the_slate_when_it_is_done(self):
+        self._raider_calling_dibs()
+        self._old_request("api-port", "coord-1")
+        self.box.mc("report", "--state", "working", session="crew-1")
+        self.assertIn(("local-db", "crew-1"), self._requests())
+        self.box.mc("report", "--for", "10SE.2", "--state", "done", session="coord-1")
+        self.assertEqual(self._requests(), [("api-port", "coord-1")])
+        log = [json.loads(line) for line in next(self.box.ledger_root.glob("*/log.jsonl")).read_text().splitlines()]
+        self.assertEqual([(e["session_id"], e["by"]) for e in log if e["event"] == "withdraw"], [("crew-1", "coord-1")])
+
+    def test_a_session_nobody_can_grant_to_is_refused_when_it_calls_dibs(self):
+        self._raider_calling_dibs()
+        self.assertIn("The chief holds no dibs", self.box.mc("request", "api-port", session="coord-1", expect=1).stdout)
+        self.box.register("outsider", "other", str(self.box.repo))
+        self.assertIn("has not joined the raid", self.box.mc("request", "api-port", session="outsider", expect=1).stdout)
+        self.assertEqual(self._requests(), [("local-db", "crew-1")])
+        self.box.mc("join", "--task", "R2", session="outsider")
+        self.box.mc("request", "api-port", session="outsider")
+        self.assertIn(("api-port", "outsider"), self._requests())
+
+    def test_reconcile_names_a_request_nobody_answered_and_leaves_it_there(self):
+        self._raider_calling_dibs()
+        stale = lambda: [item for item in self._reconcile_with(self._gh({}))["drift"] if item["kind"] == "request-stale"]
+        self.assertEqual(stale(), [])
+        path = next(self.box.ledger_root.glob("*/requests/local-db__crew-1.json"))
+        request = json.loads(path.read_text())
+        path.write_text(json.dumps({**request, "at": request["at"] - 5 * 3600}))
+        self.assertIn("not granted after 5 hours", stale()[0]["detail"])
+        # a fresh request whose session is done: one written before `done` cleared them
+        self.box.mc("report", "--state", "done", session="crew-1")
+        path.write_text(json.dumps(request))
+        self.assertIn("its session is done", stale()[0]["detail"])
+        self.assertEqual(self._requests(), [("local-db", "crew-1")])
 
     def test_reconcile_flags_a_need_left_open_after_its_session_finished(self):
         self.box.start()
@@ -2952,6 +3041,21 @@ class Hooks(unittest.TestCase):
         status = json.loads(self.box.mc("--json", "status").stdout)
         self.assertEqual(status["requests"][0]["resource"], "local-db")
         self.assertEqual(status["requests"][0]["session_id"], "crew-1")
+
+    def test_the_chiefs_gated_command_is_denied_and_logged_without_a_request(self):
+        verdict = self.decision("poetry run poe db-reset-local-anyway 2>&1", session="coord-1", cwd=self.box.repo)
+        self.assertEqual(verdict["permissionDecision"], "deny")
+        self.assertIn("The chief holds no dibs", verdict["permissionDecisionReason"])
+        self.assertEqual(json.loads(self.box.mc("--json", "status").stdout)["requests"], [])
+        log = [json.loads(line) for line in next(self.box.ledger_root.glob("*/log.jsonl")).read_text().splitlines()]
+        self.assertEqual([e["command"] for e in log if e["event"] == "attempt"], ["poe db-reset-local-anyway"])
+
+    def test_a_gated_command_from_outside_the_raid_is_denied_without_a_request(self):
+        self.box.register("outsider", "other", str(self.box.repo))
+        verdict = self.decision("poetry run poe db-reset-local-anyway", session="outsider", cwd=self.box.repo)
+        self.assertEqual(verdict["permissionDecision"], "deny")
+        self.assertIn("has not joined the raid", verdict["permissionDecisionReason"])
+        self.assertEqual(json.loads(self.box.mc("--json", "status").stdout)["requests"], [])
 
     def test_held_slot_in_own_worktree_passes_with_context(self):
         self.box.mc("grant", "local-db", "--to", "10SE.2", session="coord-1")

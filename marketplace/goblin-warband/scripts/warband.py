@@ -92,6 +92,8 @@ SUBAGENT_EFFORT_FLOOR = "high"
 SUBAGENT_EFFORT_RAISED = ("low", "medium")  # the crew efforts whose launch line raises its subagents to the floor
 SEPARATORS = re.compile(r"^[();<>|&\n]+$")
 REDIRECT = re.compile(r"^&?[<>]+&?$")
+# the descriptor number of a redirect (`2>&1`, `2>/dev/null`): shlex splits it off as a word of the command. Quoted text is matched first, so it is kept as it is
+REDIRECT_FD = re.compile(r"""('[^']*'|"(?:\\.|[^"\\])*"|\\.)|(?<![^\s;|(])\d+(?=[<>])""", re.DOTALL)
 ASSIGNMENT = re.compile(r"^[A-Za-z_]\w*=")
 HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1([^\n]*)\n(.*?)\n[ \t]*\2[ \t]*(?=\n|$)", re.DOTALL)
 
@@ -712,7 +714,7 @@ def simple_commands(command: str, cd_target: str | None = None, depth: int = 0) 
         heredocs.append(match.group(4))
         return " __HEREDOC_%d__ %s" % (len(heredocs) - 1, match.group(3))
 
-    text = HEREDOC.sub(lift, command)
+    text = REDIRECT_FD.sub(lambda match: match.group(1) or "", HEREDOC.sub(lift, command))
     lexer = shlex.shlex(text, posix=True, punctuation_chars="();<>|&\n")
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
@@ -1096,6 +1098,8 @@ def pr_facts(ledger: Ledger, numbers: set[int], fresh: set[int] | None = None) -
 RETIRE_NUDGE_SECONDS = 60 * 60
 # the context fill from which reconcile asks for a compaction: the pane's amber threshold
 CONTEXT_NUDGE_PERCENT = 70
+# how long dibs may be called and not granted before reconcile names the request
+REQUEST_NUDGE_SECONDS = 3 * 60 * 60
 
 
 def merged_at(facts: dict | None) -> float | None:
@@ -1623,6 +1627,16 @@ def reconcile(ledger: Ledger) -> dict:
         if not row or hit["session_id"] in holders:
             continue
         note("browser-open", f"{hit['browser']} (pid {hit['pid']}, open {hit['etime']}) launched by {row.get('name') or hit['session_id'][:8]}'s Playwright server is still running and the session holds no dibs; tell it to close the browser (browser_close)", row.get("task", ""), hit["session_id"], row.get("pr"))
+    # dibs called and never granted: named, never expired, because a raider may still be waiting on them
+    for request in ledger.requests():
+        sid = request.get("session_id", "")
+        row = sessions.get(sid, {})
+        waited = now() - request.get("at", 0)
+        finished = row.get("state") == "done"
+        if not finished and waited <= REQUEST_NUDGE_SECONDS:
+            continue
+        why = "its session is done" if finished else f"not granted after {int(waited // 3600)} hours"
+        note("request-stale", f"dibs on {request['resource']} called at {clock(request.get('at'))} by {row.get('task') or row.get('name') or sid[:8]}: {why}; grant them, or `warband.py request {request['resource']} --withdraw --for {sid}`", row.get("task", ""), sid, row.get("pr"))
     # a decision told to sessions that have not acknowledged it after a while
     for decision in ledger.decisions():
         told = [t for t in decision.get("told", []) if t not in decision.get("acks", [])]
@@ -3029,13 +3043,66 @@ def report_locked(args, ledger: Ledger) -> int:
         return 0
     row["updated_at"] = now()
     ledger.save_session(row)
+    if args.state == "done":
+        # a finished raider runs nothing more, so what it called dibs on and never got leaves the slate with it
+        for request in ledger.requests():
+            if request.get("session_id") == session_id:
+                drop_request(ledger, request, caller, "its session is done")
     ledger.log("report", session_id=session_id, state=row.get("state"), summary=row.get("summary"), pr=row.get("pr"), **({"by": by} if by else {}))
     print(json.dumps(row) if args.json else f"{row.get('task') or session_id[:8]}: {row.get('state')} · {row.get('summary', '')}")
     return 0
 
 
+def no_dibs_for(run: dict, sessions: dict[str, dict], session_id: str) -> str | None:
+    """Why this session can never be granted dibs, or None when it can: a grant goes to a row, and neither the chief nor a session outside the raid has one."""
+    if session_id in sessions:
+        return None
+    if is_coordinator(run, session_id):
+        return "The chief holds no dibs. Have a raider run it under its own, or put the command on the tribute list for the user (warband_tribute)."
+    return "This session has not joined the raid, so dibs cannot be granted to it. Leave the command to a raider, or run `warband.py join` first and then call dibs."
+
+
+def drop_request(ledger: Ledger, request: dict, by: str | None, note: str) -> None:
+    ledger.request_path(request["resource"], request["session_id"]).unlink(missing_ok=True)
+    ledger.log("withdraw", resource=request["resource"], session_id=request["session_id"], note=note[:240], by=by)
+
+
+def withdraw_locked(args, ledger: Ledger) -> int:
+    """Take back dibs called and not granted: the asker its own, the chief anyone's with `--for`. Dibs that are held are released, not withdrawn."""
+    run = ledger.require_run()
+    caller = caller_session(args.session)
+    if not caller:
+        raise Refusal("no session id")
+    waiting = {r["session_id"]: r for r in ledger.requests() if r["resource"] == args.resource and r.get("session_id")}
+    target = caller
+    if args.for_session:
+        if not is_coordinator(run, caller):
+            # no slash command does this, so `authorise` and its advice to type one would mislead
+            raise Refusal(f"only the chief's session ({run.get('coordinator', {}).get('name') or '?'}) can withdraw dibs another session called; message the chief")
+        # only the sessions that are waiting are candidates, so a task with an old row and a new one finds the row that asked
+        target = args.for_session
+        if target not in waiting:
+            try:
+                target = resolve_session(target, {sid: row for sid, row in ledger.sessions().items() if sid in waiting})
+            except Refusal:
+                target = ""
+    request = waiting.get(target)
+    if not request:
+        callers = ", ".join((ledger.sessions().get(sid) or {}).get("task") or sid for sid in waiting) or "nobody"
+        raise Refusal(f"no one call for dibs on {args.resource} matches {args.for_session or 'this session'}; waiting on it: {callers}. Dibs that are held go with `release`")
+    drop_request(ledger, request, caller, (args.note or "").strip())
+    row = ledger.sessions().get(target, {})
+    print(json.dumps({"withdrawn": args.resource, "session_id": target}) if args.json else f"dibs call withdrawn: {args.resource} for {row.get('task') or target[:8]}" + (f": {args.note}" if args.note else ""))
+    return 0
+
+
 def cmd_request(args) -> int:
     ledger = ledger_for(args.cwd)
+    if args.withdraw:
+        with ledger.locked():
+            return withdraw_locked(args, ledger)
+    if args.for_session:
+        raise Refusal("--for goes with --withdraw; a session calls dibs for itself")
     run = ledger.require_run()
     found = find_config(args.cwd)
     if found and args.resource not in resources(found[1]):
@@ -3043,6 +3110,9 @@ def cmd_request(args) -> int:
     session_id = caller_session(args.session)
     if not session_id:
         raise Refusal("no session id")
+    barred = no_dibs_for(run, ledger.sessions(), session_id)
+    if barred:
+        raise Refusal(barred)
     spec = resources(found[1]).get(args.resource, {}) if found else {}
     if isinstance(spec, dict) and spec.get("human_gate"):
         note = " It is a taboo: the window is announced by the chief and the command is the human's to type."
@@ -3147,7 +3217,8 @@ def release_locked(args, ledger: Ledger) -> int:
     session_id = caller_session(args.session)
     slot = ledger.slots().get(args.resource)
     if not slot:
-        raise Refusal(f"{args.resource} is not held")
+        called = any(r["resource"] == args.resource for r in ledger.requests())
+        raise Refusal(f"{args.resource} is not held" + (f"; dibs called and not granted go with `request {args.resource} --withdraw`" if called else ""))
     if slot.get("holder") != session_id:
         authorise(run, session_id, args.by_user, f"release the dibs on {args.resource} held by another session")
     ledger.slot_path(args.resource).unlink(missing_ok=True)
@@ -4390,7 +4461,9 @@ def assess(payload: dict) -> dict:
 
     A gated command needs the slot held by this session and must run inside
     the holder's worktree. Without the slot the refusal says who holds it and
-    how to ask; the attempt is recorded as a request so the board shows it.
+    how to ask; a raider's attempt is recorded as a request so the board shows
+    it. The chief and a session outside the raid cannot be granted dibs, so
+    theirs is only logged.
     `covered` is true only when the whole line is gated commands this session
     holds (a `cd`, a `VAR=` prefix and a redirect aside), each runs in its
     worktree and is marked `approve_in_slot`: the mod's tool.check hook answers
@@ -4454,6 +4527,12 @@ def assess(payload: dict) -> dict:
             continue
         holder = f"held by {sessions.get(slot['holder'], {}).get('task') or slot['holder'][:8]} until {clock(slot.get('until'))}" if slot else "free, but not granted to you"
         req = {"resource": hit["resource"], "session_id": session_id, "minutes": None, "what": f"attempted: {hit['command']}"[:240], "at": now(), "command": hit["command"]}
+        barred = no_dibs_for(run, sessions, session_id) if session_id else None
+        if barred:
+            # a request from here could never be answered, so the attempt goes in the log alone
+            ledger.log("attempt", **req)
+            return {**out, "decision": "deny", "reason": (
+                f"`{hit['command']}` touches the {label}, a shared resource of goblin-warband raid {run['name']}. {barred}")}
         if session_id and not ledger.request_path(hit["resource"], session_id).exists():
             write_json(ledger.request_path(hit["resource"], session_id), req)
             ledger.log("attempt", **req)
@@ -4801,8 +4880,11 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--branch")
     sp.add_argument("--context", type=int, help="this session's context window fill, 0 to 100; alone it updates the gauge without a report")
     sp.add_argument("--on", help="for state waiting: reviewer:<login>, session:<task>, pr:<n>, ci or hold")
-    sp = sub.add_parser("request", help="call dibs on a resource")
+    sp = sub.add_parser("request", help="call dibs on a resource, or take the call back with --withdraw")
     sp.add_argument("resource")
+    sp.add_argument("--withdraw", action="store_true", help="take back dibs called and not granted")
+    sp.add_argument("--for", dest="for_session", help="with --withdraw, chief only: whose call (session id, id prefix, task id, branch or session name)")
+    sp.add_argument("--note", help="with --withdraw: why")
     sp.add_argument("--minutes", type=float)
     sp.add_argument("--what")
     sp.add_argument("--command")

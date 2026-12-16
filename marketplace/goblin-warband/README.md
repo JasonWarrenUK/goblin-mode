@@ -130,11 +130,11 @@ Registered in every session where the plugin is on; the CLI refuses the chief-on
 | Tool                   | Who     | Does |
 |------------------------|---------|------|
 | `warband_report`       | raider  | state (`briefing` reading orders, `working` raiding, `in-slot` holding dibs, `pr-ready` spoils ready, `blocked`, `waiting` with what it waits on, `waiting-jason` awaiting tribute while a tribute of its own is owed, `done`), one-line summary, PR number |
-| `warband_dibs`         | raider  | `request` records the request and hands over the line for the chief (what will run, for how long); `release` records the results and hands over the line that reports them |
+| `warband_dibs`         | raider  | `request` records the request and hands over the line for the chief (what will run, for how long); `release` records the results and hands over the line that reports them; `withdraw` takes back a request not yet granted |
 | `warband_tribute`      | anyone  | an item only the user can do: why, the exact command, the directory and `pr` when it blocks one. Kind `question` is a question for the user, with no command; the answer goes back to the asker when it is marked paid. Goes on the slate and the spoils page; from a raider, the line for the chief follows. `supersedes` re-issues an earlier tribute that failed, keeping its kind, recipient and directory |
 | `warband_send`         | anyone  | resolves a task id, branch, session name, `chief` or `all` to the recipient names `SendMessage` takes now, so a changed name or ref does not lose a session |
 | `warband_grant`        | chief   | probes the machine, refuses while busy, grants, then hands over the grant line for the grantee and the notice line for every other raider |
-| `warband_revoke`       | chief   | releases another session's dibs and hands over the line that tells the holder |
+| `warband_revoke`       | chief   | releases another session's dibs and hands over the line that tells the holder; with `request_from`, withdraws that session's waiting request |
 | `warband_decree`       | chief   | sets or changes a numbered decree; every raider's prompt carries the list, and the broadcast line follows for each live raider |
 | `warband_ruling`       | chief   | records what the user decided (a finding's routing, one option over another, a scope withdrawn) with the sessions told, and hands over the line for each; a raider acknowledges with `warband.py decide ack <n>` |
 | `warband_slate`        | chief   | the slate as text, probes included |
@@ -146,7 +146,7 @@ Registered in every session where the plugin is on; the CLI refuses the chief-on
 
 Three things enforce the dibs; none asks a session to do what its own permissions refuse.
 
-- **`PreToolUse` on Bash** (`scripts/warband.py hook pre-tool-use`): during a raid, a command matching a resource's `gate` is refused unless this session holds the dibs and runs it from its own worktree. The refusal says who holds them and how to ask, and the attempt appears on the slate as a request. A `human_gate` resource (a taboo) gets context instead of a verdict. The same hook gates a command inside `sh -c`, `bash -c` or `zsh -c`, and a subagent's calls count as its parent's. `--by-user`, `--session` and `CLAUDE_CODE_SESSION_ID=` on a model's `warband.py` command line are refused.
+- **`PreToolUse` on Bash** (`scripts/warband.py hook pre-tool-use`): during a raid, a command matching a resource's `gate` is refused unless this session holds the dibs and runs it from its own worktree. The refusal says who holds them and how to ask, and a raider's attempt appears on the slate as a request. The chief and a session outside the raid cannot be granted dibs, so theirs is only logged. A `human_gate` resource (a taboo) gets context instead of a verdict. The same hook gates a command inside `sh -c`, `bash -c` or `zsh -c`, and a subagent's calls count as its parent's. `--by-user`, `--session` and `CLAUDE_CODE_SESSION_ID=` on a model's `warband.py` command line are refused.
 - **The mod's `tool.check` on Bash**: when the project's own hook answers `ask` on a gated command (CHIRPdb's `db-reset-local-anyway`, say), and this session holds the dibs, runs from its worktree and the resource is `approve_in_slot`, the mod answers `allow`. A `deny` is never loosened. Off with the `approve_in_slot` option.
 - **`SessionStart`** (`scripts/warband.py hook session-start`): a session starting inside a planned worktree is told its task, the chief's name and socket, where its orders are and to invoke `/goblin-warband:join-raid`.
 

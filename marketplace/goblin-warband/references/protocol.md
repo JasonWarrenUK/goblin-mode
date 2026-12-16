@@ -43,7 +43,7 @@ Ownership rules that stopped two branches overwriting one function, worth carryi
 
 ## 4. Resource dibs
 
-A shared resource (the local database stack, an API port, a worker port, the hosted project) has one holder at a time. The ledger enforces it: a gated command without the dibs is refused by the `PreToolUse` hook and the attempt appears on the slate as a request.
+A shared resource (the local database stack, an API port, a worker port, the hosted project) has one holder at a time. The ledger enforces it: a gated command without the dibs is refused by the `PreToolUse` hook and a raider's attempt appears on the slate as a request. The chief holds no dibs and a session outside the raid cannot be granted any, so their attempts are refused and only logged, and neither can call dibs.
 
 Every message between sessions goes through the model's own `SendMessage` tool: the `warband_*` tools write the ledger and hand back the exact line and recipient, because a message a plugin sends itself gets no verdict from the auto-mode classifier and never arrives.
 
@@ -60,6 +60,8 @@ Release (raider, `warband_dibs` with action release, results in the note):
 ```text
 dibs released: <task>, <resource>. <what passed, what the stack now holds, anything the next holder must know>.
 ```
+
+Withdraw: a request that is no longer needed is taken back with `warband_dibs` (action withdraw); the chief takes back anyone's with `warband_revoke` and `request_from`. A raider's requests leave the slate when its row goes to `done`. Reconcile names a request that has waited more than three hours, and one whose session is done; it never drops them itself.
 
 Order of grants is the chief's call unless the user says otherwise. One full reset per branch at PR-ready time; scratch databases during development.
 
