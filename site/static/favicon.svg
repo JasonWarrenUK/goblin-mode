@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+	<!--
+		The gallery's sticker (src/lib/styles/tokens.css, gallery tokens):
+		highlighter yellow (gallery sun, Reasonable yellow-2), a thick ink
+		outline (gallery ink) and a hard raspberry shadow (gallery sticker,
+		raspberry-3). Dark browser chrome gets the gallery's dark-scheme ink,
+		a pale outline, so the edge still shows; the letters stay dark on
+		yellow in both, as gallery on-sun does. No double hyphens in here:
+		XML comments forbid them, so the token names are spelt out. Letters are Bricolage Grotesque
+		ExtraBold, outlined, because an icon cannot load a font.
+		scripts/build-favicon.ts draws the PNG and ICO fallbacks from this file;
+		.ground is only shown on the home-screen icon.
+	-->
+	<style>
+		.ground { display: none; fill: #fff9e9; }
+		.shadow { fill: #ff426c; }
+		.body { fill: #ffe53e; stroke: #1f1d2e; }
+		.letters { fill: #222222; }
+		@media (prefers-color-scheme: dark) {
+			.body { stroke: #f6f5f8; }
+		}
+	</style>
+	<rect class="ground" width="32" height="32" />
+	<g class="sticker">
+		<rect class="shadow" x="2.5" y="2.5" width="29.5" height="29.5" rx="7" />
+		<rect class="body" x="0.75" y="0.75" width="28" height="28" rx="6.25" stroke-width="1.5" />
+		<path class="letters" d="M3.18 20.63L3.18 20.63L3.00 18.01Q3.21 18.04 3.42 18.06Q3.62 18.08 3.71 18.08L3.71 18.08Q4.35 18.08 4.71 17.89Q5.08 17.71 5.22 17.30Q5.36 16.89 5.36 16.20L5.36 16.20L5.36 8.80L8.24 8.80L8.24 16.21Q8.24 17.71 7.80 18.70Q7.37 19.69 6.46 20.20Q5.56 20.70 4.19 20.70L4.19 20.70Q3.99 20.70 3.76 20.69Q3.53 20.67 3.18 20.63ZM16.28 20.51L12.23 20.51L9.71 8.80L12.83 8.80L14.34 18.02L14.52 18.02L16.40 8.80L19.95 8.80L21.87 18.02L22.04 18.02L23.55 8.80L26.50 8.80L23.98 20.51L19.99 20.51L18.19 11.33L18.05 11.33L16.28 20.51Z" />
+	</g>
+</svg>

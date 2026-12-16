@@ -3,8 +3,12 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-		<!-- No icon yet; an empty one stops the browser asking for /favicon.ico. -->
-		<link rel="icon" href="data:," />
+		<!-- The site-wide icon. These files are copies: jason-warren owns them
+		     (static/favicon.svg, drawn by its scripts/build-favicon.ts) and its
+		     corridor:contract check fails if they drift. -->
+		<link rel="icon" href="%sveltekit.assets%/favicon.ico" sizes="32x32" />
+		<link rel="icon" href="%sveltekit.assets%/favicon.svg" type="image/svg+xml" />
+		<link rel="apple-touch-icon" href="%sveltekit.assets%/apple-touch-icon.png" />
 		<script>
 			// Apply a stored theme choice before first paint so a dark choice never flashes light.
 			// 'theme' is shared with Jason's own site (see src/lib/theme-choice.ts); a choice
