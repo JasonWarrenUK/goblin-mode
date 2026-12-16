@@ -3047,10 +3047,19 @@ def report_locked(args, ledger: Ledger) -> int:
         # a finished raider runs nothing more, so what it called dibs on and never got leaves the slate with it
         for request in ledger.requests():
             if request.get("session_id") == session_id:
-                drop_request(ledger, request, session_id, "its session is done")
+                drop_request(ledger, request, caller, "its session is done")
     ledger.log("report", session_id=session_id, state=row.get("state"), summary=row.get("summary"), pr=row.get("pr"), **({"by": by} if by else {}))
     print(json.dumps(row) if args.json else f"{row.get('task') or session_id[:8]}: {row.get('state')} · {row.get('summary', '')}")
     return 0
+
+
+def no_dibs_for(run: dict, sessions: dict[str, dict], session_id: str) -> str | None:
+    """Why this session can never be granted dibs, or None when it can: a grant goes to a row, and neither the chief nor a session outside the raid has one."""
+    if session_id in sessions:
+        return None
+    if is_coordinator(run, session_id):
+        return "The chief holds no dibs. Have a raider run it under its own, or put the command on the tribute list for the user (warband_tribute)."
+    return "This session has not joined the raid, so dibs cannot be granted to it. Leave the command to a raider, or run `warband.py join` first and then call dibs."
 
 
 def drop_request(ledger: Ledger, request: dict, by: str | None, note: str) -> None:
@@ -3067,7 +3076,9 @@ def withdraw_locked(args, ledger: Ledger) -> int:
     waiting = {r["session_id"]: r for r in ledger.requests() if r["resource"] == args.resource and r.get("session_id")}
     target = caller
     if args.for_session:
-        authorise(run, caller, False, "withdraw dibs another session called")
+        if not is_coordinator(run, caller):
+            # no slash command does this, so `authorise` and its advice to type one would mislead
+            raise Refusal(f"only the chief's session ({run.get('coordinator', {}).get('name') or '?'}) can withdraw dibs another session called; message the chief")
         # only the sessions that are waiting are candidates, so a task with an old row and a new one finds the row that asked
         target = args.for_session
         if target not in waiting:
@@ -3099,6 +3110,9 @@ def cmd_request(args) -> int:
     session_id = caller_session(args.session)
     if not session_id:
         raise Refusal("no session id")
+    barred = no_dibs_for(run, ledger.sessions(), session_id)
+    if barred:
+        raise Refusal(barred)
     spec = resources(found[1]).get(args.resource, {}) if found else {}
     if isinstance(spec, dict) and spec.get("human_gate"):
         note = " It is a taboo: the window is announced by the chief and the command is the human's to type."
@@ -4448,7 +4462,8 @@ def assess(payload: dict) -> dict:
     A gated command needs the slot held by this session and must run inside
     the holder's worktree. Without the slot the refusal says who holds it and
     how to ask; a raider's attempt is recorded as a request so the board shows
-    it, and the chief's is only logged.
+    it. The chief and a session outside the raid cannot be granted dibs, so
+    theirs is only logged.
     `covered` is true only when the whole line is gated commands this session
     holds (a `cd`, a `VAR=` prefix and a redirect aside), each runs in its
     worktree and is marked `approve_in_slot`: the mod's tool.check hook answers
@@ -4512,12 +4527,12 @@ def assess(payload: dict) -> dict:
             continue
         holder = f"held by {sessions.get(slot['holder'], {}).get('task') or slot['holder'][:8]} until {clock(slot.get('until'))}" if slot else "free, but not granted to you"
         req = {"resource": hit["resource"], "session_id": session_id, "minutes": None, "what": f"attempted: {hit['command']}"[:240], "at": now(), "command": hit["command"]}
-        if is_coordinator(run, session_id) and session_id not in sessions:
-            # the chief has no row to grant to, so a request of its own could never be answered; the attempt goes in the log alone
+        barred = no_dibs_for(run, sessions, session_id) if session_id else None
+        if barred:
+            # a request from here could never be answered, so the attempt goes in the log alone
             ledger.log("attempt", **req)
             return {**out, "decision": "deny", "reason": (
-                f"`{hit['command']}` touches the {label}, a shared resource of goblin-warband raid {run['name']}. "
-                f"The chief holds no dibs. Have a raider run it under its own, or put the command on the tribute list for the user (warband_tribute).")}
+                f"`{hit['command']}` touches the {label}, a shared resource of goblin-warband raid {run['name']}. {barred}")}
         if session_id and not ledger.request_path(hit["resource"], session_id).exists():
             write_json(ledger.request_path(hit["resource"], session_id), req)
             ledger.log("attempt", **req)

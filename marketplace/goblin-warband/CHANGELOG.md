@@ -11,9 +11,9 @@ All notable changes to this plugin are documented here, newest first.
 
 ### Fixed
 
-- A gated command the chief tries is refused and logged without a dibs request on the slate, since the chief has no row to grant to.
+- The chief and a session outside the raid no longer leave a dibs request nobody can grant: a gated command they try is refused and logged, and a request they make is refused with what to do instead.
 - A raider's ungranted requests leave the slate when its row goes to `done`.
-- The number in a redirect (`2>&1`, `2>/dev/null`) is no longer read as a word of the command, so `pnpm db:reset 2>&1` is recorded as `pnpm db:reset`.
+- The number in a redirect (`2>&1`, `2>/dev/null`) is no longer read as a word of the command, so `pnpm db:reset 2>&1` is recorded as `pnpm db:reset`. A redirect ahead of the gated word (`poe 2>/dev/null serve-local`) used to get past the dibs check; it is now gated.
 
 ## [1.2.1] - 2026-12-16
 

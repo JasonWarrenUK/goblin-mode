@@ -34,6 +34,7 @@ A gated command (the orders list them: a database reset, a server, a worker) is 
 - Ask with `warband_dibs` (action `request`, the resource, exactly what you will run, the minutes). The tool records the request and hands you the line for the chief; send it. Do nothing gated until the grant message arrives.
 - Run only from this worktree, the directory in the grant. While you hold the dibs the command runs without a prompt; outside the dibs or outside the worktree the hook refuses.
 - Release with `warband_dibs` (action `release`) and the results in the note: what passed, what the stack now holds, anything the next holder must know. The release is what lets the next session go, so it is never late. Before it, close any browser you opened for the check (`browser_close`): the Playwright plugin keeps its Chrome alive until you do or this session exits, and three sat open for hours in November 2026, one for over two and a half, until the chief traced the process tree. The same holds for a browser pass outside the dibs: the pass ends with `browser_close`, and reconcile names a browser still running under a session that holds no dibs.
+- Withdraw a request you no longer need with `warband_dibs` (action `withdraw`), so the chief does not hold a window for it. Reporting `done` withdraws whatever you still have waiting.
 - A scratch database or a different port is yours without dibs when the project allows it; say so in the request if you change plan.
 
 ## What is the user's

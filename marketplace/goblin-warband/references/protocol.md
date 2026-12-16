@@ -43,7 +43,7 @@ Ownership rules that stopped two branches overwriting one function, worth carryi
 
 ## 4. Resource dibs
 
-A shared resource (the local database stack, an API port, a worker port, the hosted project) has one holder at a time. The ledger enforces it: a gated command without the dibs is refused by the `PreToolUse` hook and a raider's attempt appears on the slate as a request. The chief holds no dibs, so its own attempt is refused and only logged.
+A shared resource (the local database stack, an API port, a worker port, the hosted project) has one holder at a time. The ledger enforces it: a gated command without the dibs is refused by the `PreToolUse` hook and a raider's attempt appears on the slate as a request. The chief holds no dibs and a session outside the raid cannot be granted any, so their attempts are refused and only logged, and neither can call dibs.
 
 Every message between sessions goes through the model's own `SendMessage` tool: the `warband_*` tools write the ledger and hand back the exact line and recipient, because a message a plugin sends itself gets no verdict from the auto-mode classifier and never arrives.
 

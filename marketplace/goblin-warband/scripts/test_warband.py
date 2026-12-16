@@ -251,6 +251,9 @@ class GateMatching(unittest.TestCase):
         for tail in ["2>&1", "> out.log 2>&1", "2>/dev/null", "2>&1 | tail -5", "1>out.log 2>err.log"]:
             self.assertEqual(self.mc.simple_commands(f"poe serve-local {tail}")[0][0], ["poe", "serve-local"], tail)
         self.assertEqual(self.mc.gated(self.config, "sh -c 'poe serve-local 2>&1'")[0]["command"], "poe serve-local")
+        # a redirect ahead of the gated word used to leave its number in between, and the command ran without dibs
+        for command in ["poe 2>/dev/null serve-local", "2>/dev/null poe serve-local"]:
+            self.assertEqual(len(self.mc.gated(self.config, command)), 1, command)
         # a number that is an argument stays, and so does one inside quotes
         self.assertEqual(self.mc.simple_commands("sleep 2 > out.log")[0][0], ["sleep", "2"])
         self.assertEqual(self.mc.simple_commands("echo 'a 2>b' \"c 3>d\"")[0][0], ["echo", "a 2>b", "c 3>d"])
@@ -848,6 +851,12 @@ class LedgerFlow(unittest.TestCase):
     def _requests(self):
         return [(r["resource"], r["session_id"]) for r in json.loads(self.box.mc("--json", "status").stdout)["requests"]]
 
+    def _old_request(self, resource, session_id):
+        # written by a version that recorded requests from sessions nobody could grant to
+        folder = next(self.box.ledger_root.glob("*/run.json")).parent / "requests"
+        folder.mkdir(exist_ok=True)
+        (folder / f"{resource}__{session_id}.json").write_text(json.dumps({"resource": resource, "session_id": session_id, "minutes": None, "what": "attempted: x", "at": time.time(), "command": "x"}))
+
     def _raider_calling_dibs(self):
         self.box.start()
         self.box.mc("crew", "add", "--task", "10SE.2", "--branch", "feat/a", "--worktree", str(self.box.worktree), session="coord-1")
@@ -859,7 +868,9 @@ class LedgerFlow(unittest.TestCase):
         self.box.register("crew-2", "other", str(self.box.repo))
         self.box.mc("join", "--task", "R2", session="crew-2")
         self.assertIn("waiting on it: 10SE.2", self.box.mc("request", "local-db", "--withdraw", session="crew-2", expect=1).stdout)
-        self.assertIn("only the chief", self.box.mc("request", "local-db", "--withdraw", "--for", "10SE.2", session="crew-2", expect=1).stdout)
+        refused = self.box.mc("request", "local-db", "--withdraw", "--for", "10SE.2", session="crew-2", expect=1).stdout
+        self.assertIn("only the chief", refused)
+        self.assertNotIn("slash command", refused)
         self.assertEqual(self._requests(), [("local-db", "crew-1")])
         self.box.mc("request", "local-db", "--withdraw", "--note", "scratch database instead", session="crew-1")
         self.assertEqual(self._requests(), [])
@@ -871,7 +882,7 @@ class LedgerFlow(unittest.TestCase):
     def test_the_chief_withdraws_any_request_and_held_dibs_stay(self):
         self._raider_calling_dibs()
         self.assertIn("--withdraw", self.box.mc("release", "local-db", session="coord-1", expect=1).stdout)
-        self.box.mc("request", "api-port", session="coord-1")
+        self._old_request("api-port", "coord-1")
         self.box.mc("request", "api-port", "--withdraw", session="coord-1")
         self.assertEqual(self._requests(), [("local-db", "crew-1")])
         self.box.mc("grant", "local-db", "--to", "10SE.2", session="coord-1")
@@ -883,11 +894,23 @@ class LedgerFlow(unittest.TestCase):
 
     def test_a_raiders_requests_leave_the_slate_when_it_is_done(self):
         self._raider_calling_dibs()
-        self.box.mc("request", "api-port", session="coord-1")
+        self._old_request("api-port", "coord-1")
         self.box.mc("report", "--state", "working", session="crew-1")
         self.assertIn(("local-db", "crew-1"), self._requests())
-        self.box.mc("report", "--state", "done", session="crew-1")
+        self.box.mc("report", "--for", "10SE.2", "--state", "done", session="coord-1")
         self.assertEqual(self._requests(), [("api-port", "coord-1")])
+        log = [json.loads(line) for line in next(self.box.ledger_root.glob("*/log.jsonl")).read_text().splitlines()]
+        self.assertEqual([(e["session_id"], e["by"]) for e in log if e["event"] == "withdraw"], [("crew-1", "coord-1")])
+
+    def test_a_session_nobody_can_grant_to_is_refused_when_it_calls_dibs(self):
+        self._raider_calling_dibs()
+        self.assertIn("The chief holds no dibs", self.box.mc("request", "api-port", session="coord-1", expect=1).stdout)
+        self.box.register("outsider", "other", str(self.box.repo))
+        self.assertIn("has not joined the raid", self.box.mc("request", "api-port", session="outsider", expect=1).stdout)
+        self.assertEqual(self._requests(), [("local-db", "crew-1")])
+        self.box.mc("join", "--task", "R2", session="outsider")
+        self.box.mc("request", "api-port", session="outsider")
+        self.assertIn(("api-port", "outsider"), self._requests())
 
     def test_reconcile_names_a_request_nobody_answered_and_leaves_it_there(self):
         self._raider_calling_dibs()
@@ -3026,6 +3049,13 @@ class Hooks(unittest.TestCase):
         self.assertEqual(json.loads(self.box.mc("--json", "status").stdout)["requests"], [])
         log = [json.loads(line) for line in next(self.box.ledger_root.glob("*/log.jsonl")).read_text().splitlines()]
         self.assertEqual([e["command"] for e in log if e["event"] == "attempt"], ["poe db-reset-local-anyway"])
+
+    def test_a_gated_command_from_outside_the_raid_is_denied_without_a_request(self):
+        self.box.register("outsider", "other", str(self.box.repo))
+        verdict = self.decision("poetry run poe db-reset-local-anyway", session="outsider", cwd=self.box.repo)
+        self.assertEqual(verdict["permissionDecision"], "deny")
+        self.assertIn("has not joined the raid", verdict["permissionDecisionReason"])
+        self.assertEqual(json.loads(self.box.mc("--json", "status").stdout)["requests"], [])
 
     def test_held_slot_in_own_worktree_passes_with_context(self):
         self.box.mc("grant", "local-db", "--to", "10SE.2", session="coord-1")
