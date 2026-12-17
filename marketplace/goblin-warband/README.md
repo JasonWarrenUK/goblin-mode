@@ -59,6 +59,8 @@ The protocol itself, with the message shapes: `references/protocol.md`.
 | `/release-dibs <resource>`                               | releases dibs |
 | `/agree-tribute <n> [note]`                              | marks tribute `n` agreed (stored as `started`): you typed it and it runs on (a backfill, a long measurement); the note says where it is watched. It moves to the slate's `Tribute agreed` group and leaves the tribute count until `/pay-tribute` closes it with the result |
 | `/pay-tribute <n> [result or @file]`                     | marks tribute `n` paid (stored as `done`); for a measurement, the pasted output (or a file's contents) goes to the session that wanted it in the same step |
+| `/hold-tribute <n> <why>`                                | marks tribute `n` owed but not to be paid yet: it moves to the slate's `Tribute not yet payable` group without its command and leaves the tribute count |
+| `/release-tribute <n>`                                   | makes a held tribute payable now, over its hold and any dibs its command waits on; it moves back to `Tribute owed` with its command |
 | `/reclaim-post chief\|raider`                            | from the session taking the role: rebinds the raid to this session after a `/clear` or a fresh start (the slate shows `rebind?` when this is waiting), or carries over a raider's row |
 | `/dismiss-raider <task> [dry]`                           | reclaims a merged task's worktree (section 7 has the preconditions); `dry` only prints |
 | `/read-slate`                                            | the slate as text, machine probed |
