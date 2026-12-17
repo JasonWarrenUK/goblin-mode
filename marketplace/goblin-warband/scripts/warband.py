@@ -4448,9 +4448,12 @@ PUSH_NO_BRANCH = ("--dry-run", "-n", "--delete", "-d", "--tags")
 # `git push` options that take a separate value, so the value is not mistaken for the remote or a refspec
 PUSH_VALUE_FLAGS = ("--repo", "-o", "--push-option", "--receive-pack", "--exec", "--signed")
 # `git tag` options that take a separate value, so the value is not mistaken for the tag's name
-TAG_VALUE_FLAGS = ("-m", "--message", "-F", "--file", "-u", "--local-user", "--cleanup", "--trailer")
-# `git tag` modes that create nothing
-TAG_NO_CREATE = ("-d", "--delete", "-l", "--list", "-v", "--verify")
+TAG_VALUE_FLAGS = ("--message", "--file", "--local-user", "--cleanup", "--trailer", "--sort", "--format",
+                   "--contains", "--no-contains", "--merged", "--no-merged", "--points-at")
+TAG_VALUE_SHORT = "mFu"
+# `git tag` modes that create nothing: delete, list and verify, with the filters that put git in list mode
+TAG_NO_CREATE = ("--delete", "--list", "--verify", "--contains", "--no-contains", "--merged", "--no-merged", "--points-at")
+TAG_NO_CREATE_SHORT = "dlvn"  # -n (lines of message) also puts git in list mode
 
 
 def push_gate(config: dict) -> dict | None:
@@ -4493,18 +4496,32 @@ def gate_running(lock: Path) -> bool:
 
 
 def created_tag(args: list[str]) -> str | None:
-    """The name a `git tag` line creates, as written (`v1.2.0`, or `$TAG` unexpanded), or None for a delete, a list or a verify."""
-    if any(word in TAG_NO_CREATE for word in args):
-        return None
-    skip = False
-    for word in args:
-        if skip:
-            skip = False
-        elif word in TAG_VALUE_FLAGS:
-            skip = True
-        elif not word.startswith("-"):
-            return word
-    return None
+    """The name a `git tag` line creates, as written (`v1.2.0`, or `$TAG` unexpanded), or None for a delete, a list or a verify.
+
+    Follows git's own option grammar: `-m`, `-F` and `-u` take a value (attached, or the next word when they end a cluster like `-am`);
+    `--contains`, `--merged`, `--points-at` and `-n` put git in list mode, so nothing is created whatever positional follows."""
+    name, i = None, 0
+    while i < len(args):
+        word = args[i]
+        i += 1
+        if word == "--":
+            return name or (args[i] if i < len(args) else None)
+        if word.startswith("--"):
+            flag, equals, _ = word.partition("=")
+            if flag in TAG_NO_CREATE:
+                return None
+            if flag in TAG_VALUE_FLAGS and not equals:
+                i += 1
+        elif word.startswith("-") and len(word) > 1:
+            for position, letter in enumerate(word[1:], 1):
+                if letter in TAG_NO_CREATE_SHORT:
+                    return None
+                if letter in TAG_VALUE_SHORT:
+                    i += position == len(word) - 1
+                    break
+        elif name is None:
+            name = word
+    return name
 
 
 def git_pushes(command: str) -> list[dict]:
@@ -4512,9 +4529,10 @@ def git_pushes(command: str) -> list[dict]:
     "new_tags": the tag names a `git tag` earlier on the line creates}.
 
     The hook reads the line before any of it runs, so `git tag v1 && git push origin v1` (or the tag recipe's
-    `git tag "$TAG" && git push origin "$TAG"`) pushes a tag git cannot see yet: the name as written is what says it is one."""
+    `git tag "$TAG" && git push origin "$TAG"`) pushes a tag git cannot see yet: the name as written is what says it is one.
+    A tag counts only for a push from the same place (cd target and -C), since one made in another repo is not this one's."""
     out = []
-    new_tags: set[str] = set()
+    new_tags: dict[tuple, set[str]] = {}
     for words, cd_target in simple_commands(command):
         if not words or os.path.basename(words[0]) != "git":
             continue
@@ -4527,11 +4545,11 @@ def git_pushes(command: str) -> list[dict]:
             else:
                 i += 1
         if i < len(words) and words[i] == "push":
-            out.append({"args": words[i + 1:], "cd": cd_target, "git_dir": git_dir, "new_tags": set(new_tags)})
+            out.append({"args": words[i + 1:], "cd": cd_target, "git_dir": git_dir, "new_tags": set(new_tags.get((cd_target, git_dir), ()))})
         elif i < len(words) and words[i] == "tag":
             name = created_tag(words[i + 1:])
             if name:
-                new_tags.add(name)
+                new_tags.setdefault((cd_target, git_dir), set()).add(name)
     return out
 
 

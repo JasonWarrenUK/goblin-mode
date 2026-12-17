@@ -3493,9 +3493,17 @@ class PushGate(unittest.TestCase):
         for command in ("git tag v0.13.0 HEAD && git push origin v0.13.0",
                         'TAG="$(safe-version-next.sh)" && git tag "$TAG" && git push origin "$TAG"',
                         "git tag -a v2 -m 'release v2' && git push origin v2",
+                        "git tag -am 'release v2' v2 && git push origin v2", "git tag -fam 'release v2' v2 && git push origin v2",
+                        "git tag -aF notes.txt v2 && git push origin v2", "git tag -m'release v2' v2 && git push origin v2", "git tag --message=x v2 && git push origin v2",
+                        "git tag --sort refname v2 && git push origin v2", "cd sub && git tag v2 && git push origin v2",
                         "git ls-remote --tags origin refs/tags/v3 | wc -l && git tag v3 HEAD && git push origin v3 && git push origin --delete feat/a"):
             self.assertIsNone(self.refused(command), command)
-        for command in ("git tag v4 && git push origin v4:refs/heads/v4", "git tag -d v5 && git push origin v5", "git tag v6 && git push origin main v6"):
+        # review of PR 105: list modes and option values were read as the name of a tag created, which let a branch through
+        for command in ("git tag v4 && git push origin v4:refs/heads/v4", "git tag -d v5 && git push origin v5", "git tag v6 && git push origin main v6",
+                        "git tag --points-at HEAD && git push origin HEAD", "git tag --contains main && git push origin main", "git tag --no-contains main && git push origin main",
+                        "git tag --merged main && git push origin main", "git tag --no-merged main && git push origin main", "git tag --contains=HEAD main && git push origin main",
+                        "git tag -n main && git push origin main", "git tag --sort main && git push origin main", "git tag --format main && git push origin main",
+                        "git tag -fd v1 && git push origin main", "git -C ../other tag main && git push origin main", "cd ../other && git tag main && cd - && git push origin main"):
             self.assertIn("no green record", self.refused(command) or "", command)
 
     def test_a_tag_pushed_as_a_branch_is_gated(self):
