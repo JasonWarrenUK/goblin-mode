@@ -205,6 +205,7 @@ export const parseSnapshot = (text: string, at: number): Snapshot => {
 		note: str(n.note),
 		supersedes: num(n.supersedes) || null,
 		pr: num(n.pr) || null,
+		held: str(n.held) || null,
 	}))
 	const probes: Probe[] = list(data.probes).map(p => ({
 		resource: str(p.resource),
@@ -514,8 +515,8 @@ const TOOLS = [
 		inputSchema: {
 			type: 'object',
 			properties: {
-				state: { type: 'string', enum: ['briefing', 'working', 'in-slot', 'pr-ready', 'blocked', 'waiting', 'waiting-jason', 'done'], description: 'waiting-jason only while a tribute of yours is on the list (raise it with warband_tribute first); any other wait is waiting, with on' },
-				on: { type: 'string', description: 'with state waiting: what you wait on, as reviewer:<login>, session:<task>, pr:<n>, ci or hold' },
+				state: { type: 'string', enum: ['briefing', 'working', 'in-slot', 'pr-ready', 'blocked', 'waiting', 'waiting-jason', 'done'], description: 'waiting-jason only while a payable tribute of yours is on the list (raise it with warband_tribute first); a tribute not yet payable, and any other wait, is waiting, with on' },
+				on: { type: 'string', description: 'with state waiting: what you wait on, as reviewer:<login>, session:<task>, pr:<n>, tribute:<n> (one of yours not yet payable), ci or hold' },
 				summary: { type: 'string', description: 'one line, what you are doing or waiting on' },
 				pr: { type: 'integer', description: 'the PR number once it exists' },
 				for: { type: 'string', description: 'chief only: correct another session’s row (task id, branch or session name), for instance one whose PR has merged' },
@@ -550,6 +551,10 @@ const TOOLS = [
 				pr: { type: 'integer', description: 'the PR this tribute blocks, so the spoils page shows it on that PR’s line' },
 				for: { type: 'string', description: 'the session the result is for (task id, branch or name); default: the asking session' },
 				supersedes: { type: 'string', description: 'the number of an earlier tribute this one re-issues (its first attempt failed); that tribute closes as superseded by the new number, and the new one keeps its kind, recipient and directory unless given here' },
+				hold: { type: 'string', description: 'owed but not to be paid yet: why. It shows under Tribute not yet payable without its command and stays out of what the user owes until the conditions below happen or it is released (`warband.py needs release <n>`). A command a gated resource covers waits on that resource by itself while anyone else holds or calls its dibs' },
+				after_pr: { type: 'string', description: 'comma-separated PR numbers whose merge makes the tribute payable' },
+				after_need: { type: 'string', description: 'comma-separated tribute numbers whose closing makes the tribute payable' },
+				not_before_resource: { type: 'string', description: 'comma-separated resources (local-db) that must be free of anyone else’s dibs, held or called, before it is payable' },
 			},
 			required: ['why'],
 		},
@@ -690,6 +695,10 @@ const serve = async ($: EngineInterface, name: ToolName, input: unknown): Promis
 			if (arg(input, 'kind')) args.push('--kind', arg(input, 'kind'))
 			if (arg(input, 'for')) args.push('--for', arg(input, 'for'))
 			if (arg(input, 'supersedes')) args.push('--supersedes', arg(input, 'supersedes'))
+			if (arg(input, 'hold')) args.push('--hold', arg(input, 'hold'))
+			if (arg(input, 'after_pr')) args.push('--after-pr', arg(input, 'after_pr'))
+			if (arg(input, 'after_need')) args.push('--after-need', arg(input, 'after_need'))
+			if (arg(input, 'not_before_resource')) args.push('--not-before-resource', arg(input, 'not_before_resource'))
 			const needPr = argNum(input, 'pr')
 			if (needPr !== null) args.push('--pr', String(needPr))
 			const ran = await mine($, args)
@@ -846,7 +855,7 @@ export const sectionText = (snap: Snapshot, me: Self): string | null => {
 		return (
 			`# Goblin warband\n\nThis session is the chief of raid "${snap.run.name}" on ${snap.mainCheckout} (base ${snap.run.base.branch}@${snap.run.base.commit.slice(0, 8)}), started by the user. Raiders: ${crewList}. ${waitingLine}${mergedLine}` +
 			`Shared resources are granted one holder at a time with warband_grant, which probes the machine first; warband_decree numbers decrees; warband_send resolves a session's current name; warband_slate reads the slate. Each tool ends its reply with the exact SendMessage calls to make; every message between sessions goes through the SendMessage tool, as written there. ` +
-			`Decide anything that only keeps the sessions consistent; escalate product, cost and hosted-configuration choices to the user with a recommendation, and put every command only the user can type on the tribute list (warband_tribute). When the user says they have typed one that runs on, mark it agreed on their word (\`warband.py needs start <n> --note <where to watch it>\`): it leaves the count of tribute owed and closes as now, with the result, when they paste it. ` +
+			`Decide anything that only keeps the sessions consistent; escalate product, cost and hosted-configuration choices to the user with a recommendation, and put every command only the user can type on the tribute list (warband_tribute). When the user says they have typed one that runs on, mark it agreed on their word (\`warband.py needs start <n> --note <where to watch it>\`): it leaves the count of tribute owed and closes as now, with the result, when they paste it. A tribute that must not be paid yet (a resource others are queued for, a PR that lands first) is raised with \`hold\` (and after_pr, after_need or not_before_resource) on warband_tribute; one whose command a gated resource covers waits on that resource's dibs by itself. Never put a tribute under Tribute not yet payable to the user as owed; \`warband.py needs release <n>\` makes it payable now, and its reply is the line to give them. ` +
 			`Never state a project convention you have not read in the repository or had from the user; ask instead.${assumptions}`
 		)
 	}
@@ -1456,10 +1465,11 @@ export const startsRun = (command: string, depth = 0): boolean =>
 /** A path as a shell word: untouched while it holds nothing the shell reads, else single-quoted, the way shlex.quote does it; a checkout under a path with a space would otherwise split the `cd` the board prints. */
 export const shellWord = (word: string): string => (/^[A-Za-z0-9_@%+=:,./-]+$/.test(word) ? word : `'${word.replace(/'/g, "'\\''")}'`)
 
-/** The needs the user has yet to type, and the ones they started that run on: the count the board and the check-in read is the first alone. */
-export const needGroups = (needs: readonly Need[]): { open: Need[]; running: Need[] } => ({
-	open: needs.filter(n => n.status !== 'started'),
+/** The needs the user has yet to type, the ones they started that run on and the ones owed but not yet payable: the count the board and the check-in read is the first alone. */
+export const needGroups = (needs: readonly Need[]): { open: Need[]; running: Need[]; held: Need[] } => ({
+	open: needs.filter(n => n.status !== 'started' && !n.held),
 	running: needs.filter(n => n.status === 'started'),
+	held: needs.filter(n => n.status !== 'started' && n.held !== null),
 })
 
 const needRows = ($: EngineInterface, ui: Ui, needs: readonly Need[], picked: string | null, inner: number) => {
@@ -1467,8 +1477,9 @@ const needRows = ($: EngineInterface, ui: Ui, needs: readonly Need[], picked: st
 	return needs.slice(0, NEED_DIGITS).map(n => {
 		const key = `need:${n.n}`
 		const running = n.status === 'started'
-		// the line to paste comes first and the why beneath it: the user reads the board for what to type; a need with no line, or one running, shows its why alone
-		const line = n.command && !running ? (n.cwd ? `cd ${shellWord(n.cwd)} && ${n.command}` : n.command) : ''
+		const held = !running && n.held !== null
+		// the line to paste comes first and the why beneath it: the user reads the board for what to type; a need with no line, one running or one not yet payable shows its why alone, so a held command is never there to copy by reflex
+		const line = n.command && !running && !held ? (n.cwd ? `cd ${shellWord(n.cwd)} && ${n.command}` : n.command) : ''
 		// every line under the tag row takes the pane's full width, indented under the tag: text sharing a row with the tag, the markers and a note was squeezed into a column a few words wide
 		const body = Math.max(10, inner - 6)
 		return (
@@ -1480,6 +1491,7 @@ const needRows = ($: EngineInterface, ui: Ui, needs: readonly Need[], picked: st
 					{n.kind === 'launch' ? <Text dimColor>launch</Text> : null}
 					{n.supersedes !== null ? <Text dimColor>re-issues #{n.supersedes}</Text> : null}
 					{running ? <Text dimColor>since {n.started_at ? clock(n.started_at) : '?'}</Text> : null}
+					{held ? <Text dimColor>not yet payable</Text> : null}
 				</Box>
 				<Box flexDirection="column" paddingLeft={4}>
 					{line ? (
@@ -1494,6 +1506,13 @@ const needRows = ($: EngineInterface, ui: Ui, needs: readonly Need[], picked: st
 							{n.why}
 						</Text>
 					</Box>
+					{held ? (
+						<Box width={body}>
+							<Text color="warning" wrap="wrap">
+								not yet: {n.held}
+							</Text>
+						</Box>
+					) : null}
 					{running && n.note ? (
 						// a note can run to the CLI's 1200-character cap: one line until the need is picked
 						<Box width={body}>
@@ -1573,6 +1592,8 @@ export const COMMANDS = [
 	{ name: 'release-dibs', verb: 'release', description: 'Release the dibs on a resource, whoever holds them', argumentHint: '<resource>' },
 	{ name: 'agree-tribute', verb: 'started', description: 'Mark a tribute agreed: you have typed it and it runs on', argumentHint: '<n> [a note: the task or session watching it]' },
 	{ name: 'pay-tribute', verb: 'done', description: 'Mark a tribute paid, with the result for the raider who wanted it', argumentHint: '<n> [the result, or @<file>]' },
+	{ name: 'hold-tribute', verb: 'hold-need', description: 'Mark a tribute owed but not to be paid yet: it leaves the owed count and shows without its command', argumentHint: '<n> <why>' },
+	{ name: 'release-tribute', verb: 'release-need', description: 'Make a held tribute payable now, over its hold and any dibs it waits on', argumentHint: '<n>' },
 	{ name: 'reclaim-post', verb: 'adopt', description: 'Rebind the chief or a raider to this session after a /clear', argumentHint: 'chief|raider' },
 	{ name: 'dismiss-raider', verb: 'retire', description: 'Retire a raider whose work has landed and reclaim its worktree', argumentHint: '<task|branch|name> [dry]' },
 	{ name: 'show-spoils', verb: 'dashboard', description: 'Open the spoils page', argumentHint: '[refresh]' },
@@ -1631,6 +1652,13 @@ const command = async ($: EngineInterface, verb: string, args: string): Promise<
 			if (!ran.ok) return ran.text
 			return `tribute #${words[1]} paid${await forwardResult($, ran.text)}`
 		}
+		case 'hold-need': {
+			const why = words.slice(2).join(' ')
+			if (!words[1] || !why) return usage('<tribute number> <why it is not to be paid yet>')
+			return byUser(['needs', 'hold', words[1], '--hold', why])
+		}
+		case 'release-need':
+			return words[1] ? byUser(['needs', 'release', words[1]]) : usage('<tribute number>')
 		case 'started': {
 			if (!words[1]) return usage('<tribute number> [a note: the task id or session watching it]')
 			const note = words.slice(2).join(' ')
@@ -1882,6 +1910,13 @@ export const register: Register = (on, options) => {
 						{needRows($, ui, needs.running, picked, inner)}
 					</Box>
 				)}
+				{needs.held.length > 0 && (
+					<Box flexDirection="column" paddingX={1}>
+						{heading(ui, `Tribute not yet payable · ${needs.held.length}`, inner)}
+						<Text dimColor>owed, not to be paid yet; each moves up to Tribute owed, with its command, once payable. /release-tribute makes one payable now.</Text>
+						{needRows($, ui, needs.held, picked, inner)}
+					</Box>
+				)}
 				<Box flexDirection="column" paddingX={1}>
 					{heading(ui, `Dibs · ${snap.slots.length} held`, inner)}
 					{slotRows(ui, snap)}
@@ -1922,7 +1957,7 @@ export const register: Register = (on, options) => {
 								/>
 							)}
 							{pickedNeed && <Button key="done" label={`paid ${pickedNeed.n}`} hotkey="d" variant="primary" onPress={() => update($, asking, () => ({ kind: 'done', resource: '', sessionId: pickedNeed.session_id, ref: String(pickedNeed.n) }))} />}
-							{pickedNeed && pickedNeed.status !== 'started' && <Button key="started" label={`agreed ${pickedNeed.n}`} hotkey="s" onPress={() => update($, asking, () => ({ kind: 'started', resource: '', sessionId: pickedNeed.session_id, ref: String(pickedNeed.n) }))} />}
+							{pickedNeed && pickedNeed.status !== 'started' && !pickedNeed.held && <Button key="started" label={`agreed ${pickedNeed.n}`} hotkey="s" onPress={() => update($, asking, () => ({ kind: 'started', resource: '', sessionId: pickedNeed.session_id, ref: String(pickedNeed.n) }))} />}
 							{snap.slots.length > 0 && <Button key="release" label="release dibs" hotkey="x" onPress={() => update($, asking, () => ({ kind: 'release', resource: snap.slots[0]?.resource ?? '', sessionId: '', ref: '' }))} />}
 							{archived > 0 && <Button key="quiet" label={showQuiet ? 'collapse the archive' : 'show the archive'} hotkey="c" onPress={() => update($, quietShown, shown => !shown)} />}
 							{snap.prs && <Button key="page" label="open the spoils page" hotkey="o" onPress={() => run($, ['dashboard', '--open'])} />}

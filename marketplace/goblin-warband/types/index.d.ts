@@ -67,6 +67,8 @@ export type Need = {
 	note: string
 	/** The earlier need this one re-issues, when its first attempt failed; the one it replaced is done and off the board. */
 	supersedes: number | null
+	/** Why an open need is owed but not yet payable and what makes it payable (a hold set on it, or a gated resource its command waits on); null when it is payable. Drawn without its command, apart from the owed ones and out of their count. */
+	held: string | null
 }
 
 export type Run = {
