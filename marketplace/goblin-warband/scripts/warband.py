@@ -1599,6 +1599,13 @@ def reconcile(ledger: Ledger) -> dict:
             note("waiting-jason-on-held", f"session {row.get('name') or sid[:8]} reads waiting-jason but its tribute ({', '.join('#' + str(n['n']) for n in theirs)}) is not yet payable; it reports `waiting --on tribute:{theirs[0]['n']}` until the tribute is", row.get("task", ""), sid, row.get("pr"))
         elif not theirs:
             note("waiting-jason-without-need", f"session {row.get('name') or sid[:8]} reads waiting-jason but nothing of its is on the tribute list; it raises the tribute (warband_tribute) or reports `waiting --on <what>`", row.get("task", ""), sid, row.get("pr"))
+    for sid, row in sessions.items():
+        hit = TRIBUTE_WAIT.match(str(row.get("waiting_on") or "")) if row.get("state") == "waiting" else None
+        waited = next((n for n in run.get("needs", []) if hit and str(n.get("n")) == hit.group(1)), None) if hit else None
+        if hit and (waited is None or waited.get("status") not in ("open", "started")):
+            # the slate draws a wait on a closed tribute as a wait for ever; only the raider can say what it waits on now
+            successor = f" (re-issued as #{waited['superseded_by']})" if waited and waited.get("superseded_by") else ""
+            note("waiting-on-closed-tribute", f"session {row.get('name') or sid[:8]} waits on tribute #{hit.group(1)}, which is closed{successor}; it reports its next state", row.get("task", ""), sid, row.get("pr"))
     joined_tasks = {row.get("task") for row in sessions.values()}
     for entry in run.get("crew", []):
         task = entry.get("task", "")

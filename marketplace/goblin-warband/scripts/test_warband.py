@@ -4077,6 +4077,14 @@ class TributeHolds(unittest.TestCase):
         self.box.mc("needs", "done", str(third), "--by-user")
         self.assertNotIn("held", self.need(second))
 
+    def test_a_wait_on_a_closed_tribute_is_drift(self):
+        # inner re-review of PR 105: `waiting --on tribute:n` drew as waiting long after #n was paid
+        n = self.add("--why", "x", "--command", "ls")["n"]
+        self.box.mc("report", "--state", "waiting", "--on", f"tribute:{n}", session="crew-1", cwd=self.box.worktree)
+        self.box.mc("needs", "done", str(n), "--by-user")
+        drift = json.loads(self.box.mc("--json", "reconcile", session="coord-1").stdout)["drift"]
+        self.assertIn("waiting-on-closed-tribute", [d["kind"] for d in drift])
+
 
 class Dashboard(unittest.TestCase):
     def setUp(self):
