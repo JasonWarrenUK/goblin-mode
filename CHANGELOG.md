@@ -5,6 +5,16 @@ All notable changes to this project are documented here, newest first.
 
 ## [Unreleased]
 
+## [13.3.0] - 2026-12-17
+
+### Added
+
+- `goblin-warband` 1.4.0: a tribute can be owed but not yet payable. It is listed under its own heading with the reason and without its command, is left out of what the user is told they owe and turns payable by itself once the PR, tribute or resource it waits on is clear. A command touching a gated resource someone else holds or has called for waits on it without being told to. `/hold-tribute` and `/release-tribute` set and lift a hold by hand.
+
+### Fixed
+
+- `goblin-warband` 1.4.0: the push gate lets a tag push through when the same command line creates the tag first (`git tag v1 && git push origin v1`), reads `git tag` options the way git does and never takes a branch or `HEAD` for a newly made tag.
+
 ## [13.2.0] - 2026-12-16
 
 ### Added
@@ -735,7 +745,8 @@ All notable changes to this project are documented here, newest first.
 - A project with its own colour theme but no matching output file for what's being generated is now offered the right fix (`/theme-factory`) instead of silently falling back to the default global theme.
 - The light/system/dark toggle control now correctly shows which option is active immediately on page load, not only after the reader clicks a button.
 
-[Unreleased]: https://github.com/JasonWarrenUK/goblin-mode/compare/v13.2.0...HEAD
+[Unreleased]: https://github.com/JasonWarrenUK/goblin-mode/compare/v13.3.0...HEAD
+[13.3.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v13.2.0...v13.3.0
 [13.2.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v13.1.1...v13.2.0
 [13.1.1]: https://github.com/JasonWarrenUK/goblin-mode/compare/v13.1.0...v13.1.1
 [13.1.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v13.0.0...v13.1.0
