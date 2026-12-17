@@ -1162,6 +1162,12 @@ def hold_lift_prs(pr_rows: dict[int, dict]) -> set[int]:
             for cond in (row.get("hold") or {}).get("lifts_on") or [] if cond.get("pr") is not None}
 
 
+def need_lift_prs(run: dict) -> set[int]:
+    """Every PR a hold on a tribute still owed waits on, so its state is fetched like a PR hold's lift PRs."""
+    return {int(cond["pr"]) for need in run.get("needs", []) if need.get("status") == "open"
+            for cond in (need.get("hold") or {}).get("lifts_on") or [] if cond.get("pr") is not None}
+
+
 def resource_wait(resource: str, slots: dict[str, dict], requests: list[dict], sessions: dict[str, dict], own: set[str]) -> str | None:
     """Why a gated resource is not free for a tribute's command, or None when it is: someone holds its dibs or has called
     for them. Dibs the tribute's own session holds or calls are its own turn, and do not hold it back."""
@@ -1199,7 +1205,7 @@ def tribute_holds(ledger: "Ledger", run: dict, config: dict | None = None) -> di
         return {}
     live = {n["n"] for n in run.get("needs", []) if n.get("status") not in ("done", "superseded") and "n" in n}
     slots, requests, sessions = ledger.slots(), ledger.requests(), ledger.sessions()
-    lift_prs = {int(c["pr"]) for n in needs for c in (n.get("hold") or {}).get("lifts_on") or [] if c.get("pr") is not None}
+    lift_prs = need_lift_prs(run)
     cached, _ = cached_facts(ledger, lift_prs) if lift_prs else ({}, None)
     states = {k: f.get("state", "") for k, f in cached.items()}
     held: dict[int, str] = {}
@@ -1572,6 +1578,7 @@ def reconcile(ledger: Ledger) -> dict:
     prompts = {sid: (f"{live[sid].get('name') or row.get('name') or sid[:8]} is waiting on a permission prompt; answer it in that session's window", "")
                for sid, row in sessions.items() if sid in live and live[sid].get("status") == "waiting" and row.get("state") != "done"}
     run = sync_auto_needs(ledger, run, "prompt", prompts, sessions)
+    pr_facts(ledger, need_lift_prs(run))  # a tribute held --after-pr reads its PR from the cache, so the cache has to hold it
     holds = tribute_holds(ledger, run)
     for sid, row in sessions.items():
         if row.get("state") != "waiting-jason":
@@ -4271,7 +4278,7 @@ def cmd_dashboard(args) -> int:
     if args.refresh:
         numbers = {n for n, r in ledger.prs().items() if not r.get("ignored")} | {int(r["pr"]) for r in ledger.sessions().values() if r.get("pr")}
         facts = pr_facts(ledger, numbers, fresh=numbers)
-        lifts = hold_lift_prs(spoils_rows(ledger.prs(), ledger.sessions())) - numbers
+        lifts = (hold_lift_prs(spoils_rows(ledger.prs(), ledger.sessions())) | need_lift_prs(run)) - numbers
         pr_facts(ledger, lifts, fresh=lifts)
         refresh_migrations(ledger, facts, run.get("base", {}).get("branch") or "main")
     path, summary = redraw_with_summary(ledger, run)

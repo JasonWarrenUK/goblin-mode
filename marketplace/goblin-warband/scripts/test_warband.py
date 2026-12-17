@@ -2966,6 +2966,18 @@ class LedgerFlow(unittest.TestCase):
         cache = json.loads((ledger_dir / "pr-facts.json").read_text())
         self.assertEqual(cache["500"]["facts"]["state"], "MERGED")
 
+    def test_reconcile_fetches_the_pr_a_tribute_hold_waits_on(self):
+        # review of PR 105: only PR holds named their lift PRs, so a tribute held --after-pr on a PR no row draws read as open for ever
+        self._watching_session(264)
+        added = json.loads(self.box.mc("--json", "needs", "add", "--why", "run the backfill", "--command", "ls", "--after-pr", "412", session="coord-1").stdout)
+        self.assertIn("#412", added["held"])
+        self._reconcile_with(self._gh({**self._open(264), **self._merged(412)}))
+        ledger_dir = list(self.box.ledger_root.glob("*/run.json"))[0].parent
+        cache = json.loads((ledger_dir / "pr-facts.json").read_text())
+        self.assertEqual(cache["412"]["facts"]["state"], "MERGED")
+        status = json.loads(self.box.mc("--json", "status", session="coord-1").stdout)
+        self.assertNotIn("held", next(x for x in status["needs"] if x["n"] == added["n"]))
+
     def test_an_approval_whose_hold_has_lifted_reads_as_unlanded_not_held(self):
         self._watching_session(264)
         ledger_dir = list(self.box.ledger_root.glob("*/run.json"))[0].parent
