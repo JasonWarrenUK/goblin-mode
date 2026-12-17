@@ -3458,7 +3458,7 @@ def needs_locked(args, ledger: Ledger) -> int:
         if moved_from:
             need["cwd_moved_from"] = moved_from
         if hold_flags:
-            need["hold"] = hold_record(args, ledger, session_id, run)
+            need["hold"] = hold_record(args, ledger, session_id, run, n)
         elif inherited.get("hold") and not inherited.get("release"):
             # a re-issue of a held tribute stays held: a new number must not hand the user the command the old one kept back
             need["hold"] = {**inherited["hold"], "at": now()}
@@ -3491,7 +3491,7 @@ def needs_locked(args, ledger: Ledger) -> int:
         if args.action == "hold":
             if not hold_flags:
                 raise Refusal("needs hold wants --hold <reason>, and --after-pr, --after-need or --not-before-resource when something recorded makes it payable")
-            target["hold"] = hold_record(args, ledger, session_id, run)
+            target["hold"] = hold_record(args, ledger, session_id, run, target["n"])
             target.pop("release", None)
         else:
             was = tribute_holds(ledger, run).get(target["n"])
@@ -3567,7 +3567,7 @@ def needs_locked(args, ledger: Ledger) -> int:
     return 0
 
 
-def hold_record(args, ledger: Ledger, session_id: str | None, run: dict) -> dict:
+def hold_record(args, ledger: Ledger, session_id: str | None, run: dict, own: int) -> dict:
     """A tribute's hold from the needs flags: its reason and what makes it payable, in the PR hold's shape, with resources as a third kind of condition."""
     def split(raw: str | None) -> list[str]:
         return [x.strip().lstrip("#") for x in (raw or "").split(",") if x.strip()]
@@ -3579,6 +3579,13 @@ def hold_record(args, ledger: Ledger, session_id: str | None, run: dict) -> dict
     for x in split(args.after_need):
         if not x.isdigit():
             raise Refusal(f"--after-need takes tribute numbers; {x!r} is not one")
+        if int(x) == own:
+            raise Refusal(f"tribute #{own} cannot wait on itself")
+        known = {n["n"] for n in run.get("needs", []) if "n" in n}
+        if int(x) not in known:
+            # a number nobody holds is never live, so the wait would read as met and hold nothing
+            live = sorted(n["n"] for n in run.get("needs", []) if n.get("status") in ("open", "started") and "n" in n and n["n"] != own)
+            raise Refusal(f"no tribute #{x} to wait on; " + (f"the list has {', '.join('#' + str(k) for k in live)}" if live else "the list is empty"))
         lifts.append({"need": int(x)})
     named = split(args.not_before_resource)
     if named:

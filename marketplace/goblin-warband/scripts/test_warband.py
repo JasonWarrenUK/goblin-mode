@@ -3960,6 +3960,16 @@ class TributeHolds(unittest.TestCase):
         self.box.mc("needs", "done", str(first), "--by-user")
         self.assertNotIn("held", self.need(second))
 
+    def test_after_need_names_a_tribute_on_the_list_and_not_itself(self):
+        # review of PR 105: a number nobody holds read as closed, so `--after-need 99` held nothing
+        refused = self.box.mc("needs", "add", "--why", "x", "--command", "ls", "--after-need", "99", session="coord-1", expect=1)
+        self.assertIn("no tribute #99 to wait on", refused.stdout)
+        n = self.add("--why", "x", "--command", "ls")["n"]
+        refused = self.box.mc("needs", "hold", str(n), "--hold", "w", "--after-need", str(n), session="coord-1", expect=1)
+        self.assertIn(f"tribute #{n} cannot wait on itself", refused.stdout)
+        self.box.mc("needs", "done", str(n), "--by-user")
+        self.assertNotIn("held", self.add("--why", "y", "--command", "pwd", "--after-need", str(n)), "a closed tribute is a wait already met")
+
     def test_a_hold_lifts_by_itself_when_the_pr_it_waits_on_merges(self):
         n = self.add("--why", "run the backfill", "--command", "ls", "--hold", "after the schema lands", "--after-pr", "#500")["n"]
         self.assertEqual(self.need(n)["held"], "after the schema lands; payable when #500 lands")
