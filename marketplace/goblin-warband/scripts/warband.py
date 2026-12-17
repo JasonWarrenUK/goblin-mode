@@ -77,7 +77,7 @@ TRIBUTE_WORDS = {"open": "owed", "started": "agreed", "done": "paid"}
 def state_word(state: str | None) -> str:
     return STATE_WORDS.get(state or "", state or "")
 # what a `waiting` session names as the thing it waits on; `waiting-jason` is kept for an open need of the user's
-WAITING_ON = re.compile(r"^(reviewer:\S+|session:\S+|pr:#?\d+|ci|hold)$")
+WAITING_ON = re.compile(r"^(reviewer:\S+|session:\S+|pr:#?\d+|tribute:#?\d+|ci|hold)$")
 # a need's why is what the user reads before typing a hosted command, so it is not cut mid-sentence; a pasted result can be a query's whole output
 NEED_WHY_LIMIT = 1200
 HOOK_CONTEXT_LIMIT = 9500  # the harness caps a hook's output at 10,000 characters; past that the model gets a file path and a 2,000-character preview
@@ -1162,6 +1162,105 @@ def hold_lift_prs(pr_rows: dict[int, dict]) -> set[int]:
             for cond in (row.get("hold") or {}).get("lifts_on") or [] if cond.get("pr") is not None}
 
 
+def resource_wait(resource: str, slots: dict[str, dict], requests: list[dict], sessions: dict[str, dict], own: set[str]) -> str | None:
+    """Why a gated resource is not free for a tribute's command, or None when it is: someone holds its dibs or has called
+    for them. Dibs the tribute's own session holds or calls are its own turn, and do not hold it back."""
+    def who(sid: str) -> str:
+        row = sessions.get(sid) or {}
+        return row.get("task") or row.get("name") or sid[:8]
+    slot = slots.get(resource)
+    holder = slot if slot and slot.get("holder") not in own else None
+    queued = [who(r.get("session_id", "")) for r in requests if r.get("resource") == resource and r.get("session_id") not in own]
+    if not holder and not queued:
+        return None
+    parts = []
+    if holder:
+        parts.append(f"held by {who(holder['holder'])}" + (f" until {clock(holder['until'])}" if holder.get("until") else ""))
+    if queued:
+        parts.append(", ".join(queued) + " queued")
+    return f"{resource} ({'; '.join(parts)})"
+
+
+def tribute_holds(ledger: "Ledger", run: dict, config: dict | None = None) -> dict[int, str]:
+    """Every live tribute that is owed but not yet payable, by number, with the line that says why and what makes it payable.
+
+    Two things hold a tribute. A hold set on it (`needs add --hold` or `needs hold`), which lifts when every condition it
+    names has happened (a PR merged, a tribute closed, a resource free) or, naming none, when it is released. And a gated
+    resource its command touches that someone else holds or has called for: read from the dibs ledger each time, so it
+    becomes payable by itself once the resource is free and nobody waits for it. `needs release` overrides both."""
+    if config is None:
+        try:
+            found = find_config(ledger.main)
+        except Refusal:
+            found = None
+        config = found[1] if found else {}
+    needs = [n for n in run.get("needs", []) if n.get("status") == "open" and "n" in n]
+    if not needs:
+        return {}
+    live = {n["n"] for n in run.get("needs", []) if n.get("status") not in ("done", "superseded") and "n" in n}
+    slots, requests, sessions = ledger.slots(), ledger.requests(), ledger.sessions()
+    lift_prs = {int(c["pr"]) for n in needs for c in (n.get("hold") or {}).get("lifts_on") or [] if c.get("pr") is not None}
+    cached, _ = cached_facts(ledger, lift_prs) if lift_prs else ({}, None)
+    states = {k: f.get("state", "") for k, f in cached.items()}
+    held: dict[int, str] = {}
+    for need in needs:
+        if need.get("release"):
+            continue
+        own = {s for s in (need.get("session_id"), need.get("for")) if s}
+        hold = need.get("hold")
+        waits: list[str] = []
+        lifted = True
+        if hold:
+            lifted = bool(hold.get("lifts_on"))
+            for cond in hold.get("lifts_on") or []:
+                if cond.get("pr") is not None and states.get(int(cond["pr"])) != "MERGED":
+                    waits.append(f"#{cond['pr']} lands")
+                    lifted = False
+                elif cond.get("need") is not None and int(cond["need"]) in live - {need["n"]}:
+                    waits.append(f"tribute #{cond['need']} closes")
+                    lifted = False
+                elif cond.get("resource"):
+                    wait = resource_wait(cond["resource"], slots, requests, sessions, own)
+                    if wait:
+                        waits.append(f"{wait} is free")
+                        lifted = False
+        gated_on = [] if not need.get("command") else list(dict.fromkeys(h["resource"] for h in gated(config, need["command"])))
+        named = {c.get("resource") for c in (hold or {}).get("lifts_on") or []}
+        derived = [w for w in (resource_wait(r, slots, requests, sessions, own) for r in gated_on if r not in named) if w]
+        if hold and not lifted:
+            reason = hold.get("reason") or ""
+            tail = f"payable when {', '.join(waits)}" if waits else f"payable once released (`warband.py needs release {need['n']}`)"
+            held[need["n"]] = (f"{reason}; {tail}" if reason else tail) + "".join(f"; its command also waits on {w}" for w in derived)
+        elif derived:
+            held[need["n"]] = "its command waits on " + "; ".join(derived)
+    return held
+
+
+TRIBUTE_WAIT = re.compile(r"^tribute[:\s]#?(\d+)")
+
+
+def effective_wait(row: dict, needs: list[dict]) -> dict:
+    """A session row as the slate draws it, its wait read against the tribute list as it stands now. `waiting-jason` whose
+    tributes are all not yet payable draws as `waiting` on them, since the user owes it nothing yet; `waiting` on a
+    tribute that has turned payable draws as `waiting-jason`, since a hold lifts by itself and the raider cannot tell.
+    The stored row is left as reported."""
+    sid = row.get("session_id")
+    theirs = [n for n in needs if n.get("status") in ("open", "started") and sid in (n.get("session_id"), n.get("for"))]
+    if row.get("state") == "waiting-jason" and theirs and all(n.get("held") for n in theirs):
+        return {**row, "state": "waiting", "waiting_on": f"tribute:{theirs[0]['n']} (not yet payable)"}
+    hit = TRIBUTE_WAIT.match(str(row.get("waiting_on") or ""))
+    if row.get("state") == "waiting" and hit:
+        need = next((n for n in needs if str(n.get("n")) == hit.group(1)), None)
+        if need and need.get("status") == "open" and not need.get("held"):
+            return {**row, "state": "waiting-jason"}
+    return row
+
+
+def with_holds(needs: list[dict], holds: dict[int, str]) -> list[dict]:
+    """The needs with each held one marked `held` (the line that says why), for the readers that draw them."""
+    return [{**n, "held": holds[n["n"]]} if n.get("n") in holds else n for n in needs]
+
+
 def spoils_rows(recorded: dict[int, dict], sessions: dict[str, dict]) -> dict[int, dict]:
     """The PRs the spoils page draws: every recorded PR not ignored, plus each PR a raider reports.
     A working raider reporting a PR outranks an ignore; a finished or retired one does not. The recorded row (its group,
@@ -1275,9 +1374,13 @@ def who_moves_next(number: int, prs: dict[int, dict], facts: dict[int, dict], se
     hold = row.get("hold")
     if hold and not hold_lifted(hold, states, {n["n"] for n in live_needs}):
         return {"actor": "hold", "kind": "hold", "why": hold_text(hold)}
-    mine = [n for n in live_needs if n.get("pr") == number]
+    mine = [n for n in live_needs if n.get("pr") == number and not n.get("held")]
     if mine:
         return {"actor": "the human", "kind": "jason", "why": f"tribute #{mine[0].get('n')}: {str(mine[0].get('why') or '')[:80]}"}
+    waiting = [n for n in live_needs if n.get("pr") == number and n.get("held")]
+    if waiting:
+        # a tribute on the PR that is not yet payable holds the PR as surely as a PR hold, and is no move of the user's yet
+        return {"actor": "hold", "kind": "hold", "why": f"tribute #{waiting[0].get('n')} not yet payable: {waiting[0]['held']}"}
     heads = {f["head_branch"]: n for n, f in facts.items() if f and f.get("head_branch")}
     ready = fact.get("review_decision") == "APPROVED" and not fact.get("changes_requested_by") and fact.get("checks") == "good" and fact.get("mergeable") != "CONFLICTING" and not fact.get("draft")
     approval = row.get("approval") or {}
@@ -1469,8 +1572,15 @@ def reconcile(ledger: Ledger) -> dict:
     prompts = {sid: (f"{live[sid].get('name') or row.get('name') or sid[:8]} is waiting on a permission prompt; answer it in that session's window", "")
                for sid, row in sessions.items() if sid in live and live[sid].get("status") == "waiting" and row.get("state") != "done"}
     run = sync_auto_needs(ledger, run, "prompt", prompts, sessions)
+    holds = tribute_holds(ledger, run)
     for sid, row in sessions.items():
-        if row.get("state") == "waiting-jason" and not any(n.get("status") in ("open", "started") and sid in (n.get("session_id"), n.get("for")) for n in run.get("needs", [])):
+        if row.get("state") != "waiting-jason":
+            continue
+        theirs = [n for n in run.get("needs", []) if n.get("status") in ("open", "started") and sid in (n.get("session_id"), n.get("for"))]
+        if theirs and all(n.get("n") in holds for n in theirs):
+            # every tribute of its is not yet payable, so the user owes it nothing yet: the raider waits, on the hold
+            note("waiting-jason-on-held", f"session {row.get('name') or sid[:8]} reads waiting-jason but its tribute ({', '.join('#' + str(n['n']) for n in theirs)}) is not yet payable; it reports `waiting --on tribute:{theirs[0]['n']}` until the tribute is", row.get("task", ""), sid, row.get("pr"))
+        elif not theirs:
             note("waiting-jason-without-need", f"session {row.get('name') or sid[:8]} reads waiting-jason but nothing of its is on the tribute list; it raises the tribute (warband_tribute) or reports `waiting --on <what>`", row.get("task", ""), sid, row.get("pr"))
     joined_tasks = {row.get("task") for row in sessions.values()}
     for entry in run.get("crew", []):
@@ -1705,12 +1815,14 @@ def status_of(ledger: Ledger, config: dict | None, with_probes: bool) -> dict:
         "sessions": sessions,
         "slots": list(slots.values()),
         "requests": requests,
-        "needs": [n for n in (run or {}).get("needs", []) if n.get("status") != "done"] if run else [],
+        "needs": with_holds([n for n in run.get("needs", []) if n.get("status") != "done"], tribute_holds(ledger, run, config)) if run else [],
         "assumptions": (run or {}).get("assumptions", []) if run else [],
         "pending": [p for p in (run or {}).get("pending", []) if p.get("status") == "open"] if run else [],
         "decisions": ledger.decisions()[-20:] if run else [],
         "at": now(),
     }
+    if run:
+        out["sessions"] = [effective_wait(row, out["needs"]) for row in out["sessions"]]
     if with_probes and run:
         states = pr_states(ledger, {int(s["pr"]) for s in sessions if s.get("pr")})
         for s in sessions:
@@ -1747,7 +1859,8 @@ def print_status(status: dict) -> None:
 
     live_rows = [s for s in status["sessions"] if s.get("live")]
     gone_rows = [s for s in status["sessions"] if not s.get("live")]
-    open_needs = [n for n in status["needs"] if n.get("status") != "started"]
+    open_needs = [n for n in status["needs"] if n.get("status") != "started" and not n.get("held")]
+    held_needs = [n for n in status["needs"] if n.get("status") != "started" and n.get("held")]
     running = [n for n in status["needs"] if n.get("status") == "started"]
     waiting = [s for s in live_rows if s.get("live_status") == "waiting"]
     if waiting:
@@ -1788,6 +1901,14 @@ def print_status(status: dict) -> None:
         for n in running:
             note = f" · {n['note']}" if n.get("note") else ""
             print(f"{n['n']}. [{n.get('task') or n.get('session_id', '')[:8]}] {n['why']} (since {clock(n.get('started_at'))}{note})")
+    if held_needs:
+        # owed but not to be paid yet: no command is printed, so a tired reader cannot copy it by reflex; it moves up to owed with its command once payable
+        print()
+        print("## Tribute not yet payable")
+        print()
+        for n in held_needs:
+            print(f"{n['n']}. [{n.get('task') or n.get('session_id', '')[:8]}] {n['why']}")
+            print(f"   not yet: {n['held']}")
     print()
     print("| Dibs | Holder | Since | Until | What |")
     print("|---|---|---|---|---|")
@@ -3020,7 +3141,7 @@ def report_locked(args, ledger: Ledger) -> int:
             raise Refusal(f"state must be one of {', '.join(STATES)}")
         if args.state == "waiting":
             if not args.on or not WAITING_ON.match(args.on):
-                raise Refusal("state waiting names what it waits on: --on reviewer:<login>, session:<task>, pr:<n>, ci or hold; a wait on the user is waiting-jason with a tribute on the list")
+                raise Refusal("state waiting names what it waits on: --on reviewer:<login>, session:<task>, pr:<n>, tribute:<n> (one not yet payable), ci or hold; a wait on the user is waiting-jason with a payable tribute on the list")
             row["waiting_on"] = args.on
         else:
             row.pop("waiting_on", None)
@@ -3284,6 +3405,9 @@ def needs_locked(args, ledger: Ledger) -> int:
         raise Refusal("--result belongs on needs done")
     if args.pr is not None and args.action != "add":
         raise Refusal("--pr belongs on needs add")
+    hold_flags = any(x is not None for x in (args.hold, args.after_pr, args.after_need, args.not_before_resource))
+    if hold_flags and args.action not in ("add", "hold"):
+        raise Refusal("--hold, --after-pr, --after-need and --not-before-resource belong on needs add or needs hold")
     if args.action == "add":
         if not args.why:
             raise Refusal("needs add wants --why, and --command with --cwd when there is a command to type")
@@ -3326,6 +3450,11 @@ def needs_locked(args, ledger: Ledger) -> int:
             need["pr"] = args.pr or inherited.get("pr")
         if moved_from:
             need["cwd_moved_from"] = moved_from
+        if hold_flags:
+            need["hold"] = hold_record(args, ledger, session_id, run)
+        elif inherited.get("hold") and not inherited.get("release"):
+            # a re-issue of a held tribute stays held: a new number must not hand the user the command the old one kept back
+            need["hold"] = {**inherited["hold"], "at": now()}
         needs.append(need)
         # the new need is logged before the old one closes, so the log reads need then need-superseded, the way the link points
         ledger.log("need", **need)
@@ -3335,17 +3464,57 @@ def needs_locked(args, ledger: Ledger) -> int:
         wants = f" (result to {need['for_task'] or (for_session or '')[:8]})" if need["kind"] == "measurement" and for_session else ""
         replaces = f" (supersedes #{old['n']})" if old else ""
         moved = f" (directory moved from {moved_from} to the main checkout, the only tree linked to the hosted project)" if moved_from else ""
-        print(json.dumps(need) if args.json else f"tribute #{n} owed: {need['why']}" + (f" · `{need['command']}`" if need["command"] else "") + wants + replaces + moved)
+        held = tribute_holds(ledger, run).get(n)
+        if args.json:
+            print(json.dumps({**need, "held": held} if held else need))
+        elif held:
+            # the command stays off this line as it does off the slate, so nobody relays it to the user before it is payable
+            print(f"tribute #{n} owed, not yet payable: {need['why']} · {held}" + wants + replaces + moved)
+        else:
+            print(f"tribute #{n} owed: {need['why']}" + (f" · `{need['command']}`" if need["command"] else "") + wants + replaces + moved)
         return 0
     target = find_need(needs, args.ref)
     if target is None:
         raise Refusal(f"no open tribute {args.ref}")
+    if args.action in ("hold", "release"):
+        if target.get("status") != "open":
+            raise Refusal(f"tribute #{target['n']} is {TRIBUTE_WORDS.get(target.get('status'), target.get('status'))}; only one still owed can be held or released")
+        if target.get("session_id") != session_id:
+            authorise(run, session_id, args.by_user, f"{args.action} another session's tribute")
+        if args.action == "hold":
+            if not hold_flags:
+                raise Refusal("needs hold wants --hold <reason>, and --after-pr, --after-need or --not-before-resource when something recorded makes it payable")
+            target["hold"] = hold_record(args, ledger, session_id, run)
+            target.pop("release", None)
+        else:
+            was = tribute_holds(ledger, run).get(target["n"])
+            if not was:
+                # a release on a payable tribute would only leave a marker that switches off a later wait on the dibs ledger
+                raise Refusal(f"tribute #{target['n']} is payable already; nothing to release")
+            target.pop("hold", None)
+            # a release also overrides a wait read from the dibs ledger: whoever releases it has judged the resource free enough
+            target["release"] = {"at": now(), "by": "user" if args.by_user else ("coordinator" if is_coordinator(run, session_id) else "raider"), "was": was}
+        ledger.save_run(run)
+        ledger.log("need-" + args.action, id=target["id"], n=target["n"], hold=target.get("hold"))
+        if args.json:
+            held = tribute_holds(ledger, run).get(target["n"])
+            print(json.dumps({**target, "held": held} if held else target))
+        elif args.action == "hold":
+            print(f"tribute #{target['n']} not yet payable: {tribute_holds(ledger, run).get(target['n']) or 'held'}")
+        else:
+            line = f"`{'cd ' + shlex.quote(target['cwd']) + ' && ' if target.get('cwd') else ''}{target['command']}`" if target.get("command") else target.get("why", "")
+            print(f"tribute #{target['n']} is payable now" + (f" (was: {was})" if was else "") + f": {line}")
+        return 0
     if args.action == "start":
         # the user has typed the command and it runs on; the tribute leaves the owed count and keeps its number until the result is in
         if target.get("status") == "done":
             raise Refusal(f"tribute #{target['n']} is already paid")
         if target.get("session_id") != session_id:
             authorise(run, session_id, args.by_user, "mark another session's tribute agreed")
+        held = tribute_holds(ledger, run).get(target["n"]) if target.get("status") == "open" else None
+        if held:
+            # the hold is there to stop a run by reflex: whoever has judged it safe says so with release first
+            raise Refusal(f"tribute #{target['n']} is not yet payable: {held}. Release it first (`warband.py needs release {target['n']}`, or /release-tribute {target['n']})")
         target["status"] = "started"
         # a second start only adds or changes the note; the time the user first typed it is the one the board shows
         target["started_at"] = target.get("started_at") or now()
@@ -3389,6 +3558,34 @@ def needs_locked(args, ledger: Ledger) -> int:
         tail = f"; result ({len(target['result'])} chars) for {target.get('for_task') or recipient[:8]}" if result else ""
         print(f"tribute #{target['n']} " + (f"superseded by #{target['superseded_by']}" if successor else "paid") + tail)
     return 0
+
+
+def hold_record(args, ledger: Ledger, session_id: str | None, run: dict) -> dict:
+    """A tribute's hold from the needs flags: its reason and what makes it payable, in the PR hold's shape, with resources as a third kind of condition."""
+    def split(raw: str | None) -> list[str]:
+        return [x.strip().lstrip("#") for x in (raw or "").split(",") if x.strip()]
+    lifts: list[dict] = []
+    for x in split(args.after_pr):
+        if not x.isdigit():
+            raise Refusal(f"--after-pr takes PR numbers; {x!r} is not one")
+        lifts.append({"pr": int(x)})
+    for x in split(args.after_need):
+        if not x.isdigit():
+            raise Refusal(f"--after-need takes tribute numbers; {x!r} is not one")
+        lifts.append({"need": int(x)})
+    named = split(args.not_before_resource)
+    if named:
+        try:
+            found = find_config(ledger.main)
+        except Refusal:
+            found = None
+        known = resources(found[1]) if found else {}
+        unknown = [r for r in named if r not in known]
+        if unknown:
+            raise Refusal(f"no resource {', '.join(unknown)} in the project config; it has {', '.join(sorted(known)) or 'none'}")
+        lifts += [{"resource": r} for r in named]
+    reason = (args.hold or "").strip()[:NEED_WHY_LIMIT]
+    return {"reason": reason, "lifts_on": lifts, "at": now(), "by": "user" if args.by_user else ("coordinator" if is_coordinator(run, session_id) else "raider")}
 
 
 def find_need(needs: list, ref) -> dict | None:
@@ -3722,7 +3919,7 @@ def dashboard_model(ledger: Ledger, run: dict) -> dict:
     lift_facts, _ = cached_facts(ledger, hold_lift_prs(rows) - set(rows))
     states = {n: f.get("state", "") for n, f in {**lift_facts, **facts}.items()}
     shown = {n: r for n, r in rows.items() if (facts.get(n) or {}).get("state", "OPEN") == "OPEN"}
-    needs = [n for n in run.get("needs", []) if n.get("status") in ("open", "started")]
+    needs = with_holds([n for n in run.get("needs", []) if n.get("status") in ("open", "started")], tribute_holds(ledger, run))
     migrations = cached_migrations(ledger, {n: facts[n] for n in shown if n in facts})
     plan_groups = []
     for entry in run.get("crew", []):
@@ -3759,9 +3956,10 @@ def dashboard_model(ledger: Ledger, run: dict) -> dict:
         "run": run.get("name"), "at": now(), "facts_at": oldest, "groups": groups, "items": items,
         "loose_needs": [n for n in needs if n.get("n") not in attached], "owed": needs,
         # a layer that only waits on the one below ("lands after #n") is the same action as that layer, so it is not counted twice
-        "totals": {"open": len(items), "jason": sum(1 for i in items if i["who"]["kind"] == "jason" and not i["who"]["why"].startswith("lands after")) + sum(1 for n in needs if n.get("status") == "open" and n.get("n") not in attached),
+        "totals": {"open": len(items), "jason": sum(1 for i in items if i["who"]["kind"] == "jason" and not i["who"]["why"].startswith("lands after")) + sum(1 for n in needs if n.get("status") == "open" and not n.get("held") and n.get("n") not in attached),
                    "held": sum(1 for i in items if i["who"]["kind"] == "hold"), "ready": sum(1 for i in items if i["who"]["kind"] == "jason" and i["who"]["why"].startswith("approved")),
-                   "questions": sum(1 for n in needs if n.get("kind") == "question" and n.get("status") == "open")},
+                   "questions": sum(1 for n in needs if n.get("kind") == "question" and n.get("status") == "open" and not n.get("held")),
+                   "not_yet_payable": sum(1 for n in needs if n.get("held"))},
     }
 
 
@@ -3801,7 +3999,7 @@ CHECK_LABELS = {"good": "checks green", "wait": "checks running", "bad": "checks
 
 def need_command_html(need: dict) -> str:
     """The line the user types for a tribute, with its directory, or nothing when it has no command."""
-    command = need.get("command") or ""
+    command = "" if need.get("held") and need.get("status") != "started" else need.get("command") or ""
     if command and need.get("cwd") and command != "/compact":
         return f'<code class="cmd">cd {escape(need["cwd"])} &amp;&amp; {escape(command)}</code>'
     return f'<code class="cmd">{escape(command)}</code>' if command else ""
@@ -3810,6 +4008,10 @@ def need_command_html(need: dict) -> str:
 def need_html(need: dict) -> str:
     kind = need.get("kind") or "action"
     agreed = need.get("status") == "started"
+    if need.get("held") and not agreed:
+        # no command and no copy button, so a tribute not yet payable cannot be run by reflex
+        return (f'<li class="held"><span class="kind">tribute #{need.get("n")} · not yet payable</span>{escape(str(need.get("why") or ""))}'
+                f'<span class="held-why">{escape(str(need["held"]))}</span></li>')
     label = TRIBUTE_WORDS["started"] if agreed else kind
     body = escape(str(need.get("why") or ""))
     since = f" since {escape(clock(need.get('started_at')))}" if agreed else ""
@@ -3862,23 +4064,31 @@ def moves_html(model: dict, repo_url: str | None) -> tuple[str, int]:
             title = STACK_PART.sub("", (item["fact"] or {}).get("title") or "")
             where = " · ".join(x for x in (GROUP_WORDS.get(group["name"], group["name"]), MERGE_FACTS, who.get("cost")) if x)
             rows.append(f'<li><span class="verb">Merge</span><span class="what">{escape(title)}</span><a class="ref" href="{escape(href)}">#{number}</a><span class="where">{escape(where)}</span></li>')
+    waiting = []
     for need in model.get("owed", []):
         agreed = need.get("status") == "started"
-        verb = TRIBUTE_WORDS["started"].capitalize() if agreed else ("Answer" if need.get("kind") == "question" else "Pay")
         details = [need.get("kind") or "action"]
         if need.get("pr"):
             details.append(f"on #{need['pr']}")
+        if need.get("held") and not agreed:
+            # listed apart and never counted: owed but not the user's move yet, so drawn without its command
+            waiting.append(f'<li class="held"><span class="verb">Wait</span><span class="what">{escape(str(need.get("why") or ""))}'
+                           f'<span class="held-why">{escape(str(need["held"]))}</span></span><span class="ref">tribute #{need.get("n")}</span>'
+                           f'<span class="where">{escape(" · ".join(details))}</span></li>')
+            continue
+        verb = TRIBUTE_WORDS["started"].capitalize() if agreed else ("Answer" if need.get("kind") == "question" else "Pay")
         if agreed:
             details.append(f"since {clock(need.get('started_at'))}")
         rows.append(f'<li class="{"agreed" if agreed else ""}"><span class="verb">{verb}</span><span class="what">{escape(str(need.get("why") or ""))}{need_command_html(need)}</span>'
                     f'<span class="ref">tribute #{need.get("n")}</span><span class="where">{escape(" · ".join(details))}</span></li>')
     owed = len(rows) - sum(1 for n in model.get("owed", []) if n.get("status") == "started")
+    later = (f'<h3 class="not-yet">Tribute not yet payable {count_html(len(waiting))}</h3><ul class="moves held">{"".join(waiting)}</ul>') if waiting else ""
     if not rows:
         # said outright, so an empty slip is never mistaken for one that failed to draw
         return ('<section class="your-move slip" id="your-move" aria-labelledby="your-move-h"><h2 id="your-move-h">Your move</h2>'
-                '<p class="none">Nothing waits on you.</p></section>'), 0
+                f'<p class="none">Nothing waits on you.</p>{later}</section>'), 0
     return (f'<section class="your-move slip" id="your-move" aria-labelledby="your-move-h"><h2 id="your-move-h">Your move {count_html(owed)}</h2>'
-            f'<ol class="moves">{"".join(rows)}</ol></section>'), owed
+            f'<ol class="moves">{"".join(rows)}</ol>{later}</section>'), owed
 
 
 TALLY_CAP = 25
@@ -3971,7 +4181,7 @@ def render_dashboard(model: dict, repo_url: str | None) -> str:
             cost_html = f'<p class="meta cost">{escape(who["cost"])}</p>' if who.get("cost") else ""
             note = item.get("note")
             note_html = f'<p class="note">{escape(note["text"])} <small>({escape(clock(note.get("at")))})</small></p>' if note else ""
-            owed = sum(1 for n in item["needs"] if n.get("status") != "started")
+            owed = sum(1 for n in item["needs"] if n.get("status") != "started" and not n.get("held"))
             margin = f'<span class="margin-tally" title="tribute owed on this PR">{count_html(owed)}<span>owed</span></span>' if owed else ""
             needs_html = f'<ul class="tributes">{"".join(need_html(n) for n in item["needs"])}</ul>' if item["needs"] else ""
             layer = f' layer depth-{item["depth"]}" style="--depth:{item["depth"]}' if item["depth"] else ""
@@ -4706,19 +4916,22 @@ def session_start_context(payload: dict) -> str:
     if is_coordinator(run, session_id):
         pending = [p for p in run.get("pending", []) if p.get("status") == "open"]
         decisions = ledger.decisions()[-5:]
-        needs = [n for n in run.get("needs", []) if n.get("status") == "open"]
+        holds = tribute_holds(ledger, run)
+        needs = [n for n in run.get("needs", []) if n.get("status") == "open" and n.get("n") not in holds]
         running = [n for n in run.get("needs", []) if n.get("status") == "started"]
         rearm = "" if source == "compact" else rearm_line(run)  # a compaction keeps the process, so what it scheduled still runs
         raiders = len(run.get('crew', []))
         head = (f"Goblin warband: this session is the chief of raid {run['name']} ({raiders} raider{'s' if raiders != 1 else ''}). "
                 "Invoke /goblin-warband:lead-raid for the protocol; /show-slate opens the slate.")
         back = ""
-        if pending or decisions or needs or running:
+        if pending or decisions or needs or running or holds:
             decision_text = "; ".join("#%s %s%s" % (d.get("n"), clip(str(d.get("text")), 600), f" (about {d['about']})" if d.get("about") else "") for d in decisions)
             running_text = "; ".join("#%s since %s" % (n.get("n"), clock(n.get("started_at"))) for n in running)
             opening = " Your open threads from the ledger, which a compaction does not keep: "
             rest = ((f"recent rulings: {decision_text}. " if decisions else "")
                     + (f"{len(needs)} tribute owed. " if needs else "")
+                    # held tribute is counted apart, so it is never read out to the user as owed
+                    + (f"not yet payable, so not to be put to the user: {', '.join(f'#{k}' for k in sorted(holds))}. " if holds else "")
                     + (f"running for the user: {running_text}. " if running else "")
                     + "Run reconcile before saying where things stand.")
             # the harness cuts a hook's output at 10,000 characters and shows the model only a preview of the rest, so the pending list takes what the other parts leave
@@ -4879,7 +5092,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--pr", type=int)
     sp.add_argument("--branch")
     sp.add_argument("--context", type=int, help="this session's context window fill, 0 to 100; alone it updates the gauge without a report")
-    sp.add_argument("--on", help="for state waiting: reviewer:<login>, session:<task>, pr:<n>, ci or hold")
+    sp.add_argument("--on", help="for state waiting: reviewer:<login>, session:<task>, pr:<n>, tribute:<n> (one not yet payable), ci or hold")
     sp = sub.add_parser("request", help="call dibs on a resource, or take the call back with --withdraw")
     sp.add_argument("resource")
     sp.add_argument("--withdraw", action="store_true", help="take back dibs called and not granted")
@@ -4900,9 +5113,13 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("resource")
     sp.add_argument("--note")
     sp.add_argument(BY_USER, dest="by_user", action="store_true")
-    sp = sub.add_parser("needs", help="the tribute list: add, start (agreed: the user has typed it and it runs on), done (paid), list")
-    sp.add_argument("action", choices=["add", "start", "done", "list"])
-    sp.add_argument("ref", nargs="?", help="for start and done: the item number or id")
+    sp = sub.add_parser("needs", help="the tribute list: add, hold (owed, not yet payable), release (payable now), start (agreed: the user has typed it and it runs on), done (paid), list")
+    sp.add_argument("action", choices=["add", "hold", "release", "start", "done", "list"])
+    sp.add_argument("ref", nargs="?", help="for hold, release, start and done: the item number or id")
+    sp.add_argument("--hold", help="for add and hold: why the tribute is owed but not to be paid yet; it shows under 'Tribute not yet payable', without its command, and is left out of what the user owes")
+    sp.add_argument("--after-pr", dest="after_pr", help="for add and hold: comma-separated PR numbers whose merge makes it payable")
+    sp.add_argument("--after-need", dest="after_need", help="for add and hold: comma-separated tribute numbers whose closing makes it payable")
+    sp.add_argument("--not-before-resource", dest="not_before_resource", help="for add and hold: comma-separated resources that must be free (no dibs held or called by anyone else); a command a resource gates waits on it without this flag")
     sp.add_argument("--why")
     sp.add_argument("--command")
     sp.add_argument("--cwd-hint", dest="cwd_hint", help="where the command must be typed")
