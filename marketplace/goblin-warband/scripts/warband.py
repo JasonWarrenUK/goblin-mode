@@ -1205,6 +1205,15 @@ def tribute_holds(ledger: "Ledger", run: dict, config: dict | None = None) -> di
         return {}
     live = {n["n"] for n in run.get("needs", []) if n.get("status") not in ("done", "superseded") and "n" in n}
     slots, requests, sessions = ledger.slots(), ledger.requests(), ledger.sessions()
+    by_number = {n["n"]: n for n in run.get("needs", []) if "n" in n}
+
+    def current(k: int) -> int:
+        """The tribute that now carries tribute #k's work: #k itself, or the last re-issue down its supersede chain."""
+        seen = {k}
+        while (by_number.get(k) or {}).get("superseded_by") not in (None, *seen):
+            k = int(by_number[k]["superseded_by"])
+            seen.add(k)
+        return k
     lift_prs = need_lift_prs(run)
     cached, _ = cached_facts(ledger, lift_prs) if lift_prs else ({}, None)
     states = {k: f.get("state", "") for k, f in cached.items()}
@@ -1222,8 +1231,9 @@ def tribute_holds(ledger: "Ledger", run: dict, config: dict | None = None) -> di
                 if cond.get("pr") is not None and states.get(int(cond["pr"])) != "MERGED":
                     waits.append(f"#{cond['pr']} lands")
                     lifted = False
-                elif cond.get("need") is not None and int(cond["need"]) in live - {need["n"]}:
-                    waits.append(f"tribute #{cond['need']} closes")
+                elif cond.get("need") is not None and current(int(cond["need"])) in live - {need["n"]}:
+                    # a re-issue closes the old number while its work is still owed, so the wait follows it to the new one
+                    waits.append(f"tribute #{current(int(cond['need']))} closes")
                     lifted = False
                 elif cond.get("resource"):
                     wait = resource_wait(cond["resource"], slots, requests, sessions, own)

@@ -4068,6 +4068,15 @@ class TributeHolds(unittest.TestCase):
         self.assertIn("waiting-jason-on-held", kinds)
         self.assertNotIn("waiting-jason-without-need", kinds)
 
+    def test_a_hold_on_a_superseded_tribute_waits_on_its_successor(self):
+        # inner re-review of PR 105: a re-issue closes the old number, which read as the wait being met
+        first = self.add("--why", "apply the migration", "--command", "ls")["n"]
+        second = self.add("--why", "then rerun the read", "--command", "pwd", "--after-need", str(first))["n"]
+        third = self.add("--why", "apply the migration again", "--command", "ls -a", "--supersedes", str(first))["n"]
+        self.assertEqual(self.need(second)["held"], f"payable when tribute #{third} closes")
+        self.box.mc("needs", "done", str(third), "--by-user")
+        self.assertNotIn("held", self.need(second))
+
 
 class Dashboard(unittest.TestCase):
     def setUp(self):
