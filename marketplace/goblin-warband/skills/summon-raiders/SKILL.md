@@ -52,12 +52,16 @@ Record every item from a reply's answer 2 with `warband_tribute` (why, the exact
 
 - <task>: tribute <n>, <what it is>, since <start time>; <where it is watched>. Paste the result with `/pay-tribute <n>` when it finishes.
 
+### Not yet payable
+
+- <task>: tribute <n>, <what it is>; <what makes it payable, from the slate's `not yet:` line>. No command.
+
 ### Nothing from you
 
 - <task>: <state, one line>.
 ```
 
-Rules for the list: every command is complete, with its `cd`, because the user's `!` shell may be standing in another checkout; a hosted command says `read-only` or `writes` in the line; an approval names the session to visit; dibs that the chief will grant on a release are stated as such, with who they wait on; a PR waits on the reviewer `reconcile` names, never on "the user" unless the user is that reviewer or the merge is theirs. A tribute whose status is `started` (agreed on the slate: the user typed it and it runs on; the slate's `Tribute agreed` group) goes under `Agreed` and never under `Now`: it needs nothing typed until its result is in. A bucket with nothing in it is left out, `Drift` and `Agreed` included.
+Rules for the list: every command is complete, with its `cd`, because the user's `!` shell may be standing in another checkout; a hosted command says `read-only` or `writes` in the line; an approval names the session to visit; dibs that the chief will grant on a release are stated as such, with who they wait on; a PR waits on the reviewer `reconcile` names, never on "the user" unless the user is that reviewer or the merge is theirs. A tribute whose status is `started` (agreed on the slate: the user typed it and it runs on; the slate's `Tribute agreed` group) goes under `Agreed` and never under `Now`: it needs nothing typed until its result is in. A tribute the slate lists under `Tribute not yet payable` (a hold set on it, or a gated resource its command waits on: someone else holds or has called the dibs) goes under `Not yet payable`, without its command, and never under `Now`: a tired reader copies what is in front of them, and on 17 December 2026 tribute #30's `pnpm db:reset` sat under owed with a complete command while three raiders were queued for local-db. It is not counted in what the user owes. A bucket with nothing in it is left out, `Drift`, `Agreed` and `Not yet payable` included.
 
 ## Step 4: Keep it true
 

@@ -2966,6 +2966,18 @@ class LedgerFlow(unittest.TestCase):
         cache = json.loads((ledger_dir / "pr-facts.json").read_text())
         self.assertEqual(cache["500"]["facts"]["state"], "MERGED")
 
+    def test_reconcile_fetches_the_pr_a_tribute_hold_waits_on(self):
+        # review of PR 105: only PR holds named their lift PRs, so a tribute held --after-pr on a PR no row draws read as open for ever
+        self._watching_session(264)
+        added = json.loads(self.box.mc("--json", "needs", "add", "--why", "run the backfill", "--command", "ls", "--after-pr", "412", session="coord-1").stdout)
+        self.assertIn("#412", added["held"])
+        self._reconcile_with(self._gh({**self._open(264), **self._merged(412)}))
+        ledger_dir = list(self.box.ledger_root.glob("*/run.json"))[0].parent
+        cache = json.loads((ledger_dir / "pr-facts.json").read_text())
+        self.assertEqual(cache["412"]["facts"]["state"], "MERGED")
+        status = json.loads(self.box.mc("--json", "status", session="coord-1").stdout)
+        self.assertNotIn("held", next(x for x in status["needs"] if x["n"] == added["n"]))
+
     def test_an_approval_whose_hold_has_lifted_reads_as_unlanded_not_held(self):
         self._watching_session(264)
         ledger_dir = list(self.box.ledger_root.glob("*/run.json"))[0].parent
@@ -3487,6 +3499,27 @@ class PushGate(unittest.TestCase):
         self.box.mc("gate", cwd=self.repo)
         self.assertIsNone(self.refused())
 
+    def test_a_tag_created_earlier_on_the_line_carries_no_tip(self):
+        # 17 December 2026: the hook reads the line before `git tag` runs, so the tag pushed after it was taken for a branch and HEAD's record was asked for
+        self.set_gate({"test": "true"})
+        for command in ("git tag v0.13.0 HEAD && git push origin v0.13.0",
+                        'TAG="$(safe-version-next.sh)" && git tag "$TAG" && git push origin "$TAG"',
+                        "git tag -a v2 -m 'release v2' && git push origin v2",
+                        "git tag -am 'release v2' v2 && git push origin v2", "git tag -fam 'release v2' v2 && git push origin v2",
+                        "git tag -aF notes.txt v2 && git push origin v2", "git tag -m'release v2' v2 && git push origin v2", "git tag --message=x v2 && git push origin v2",
+                        "git tag --sort refname v2 && git push origin v2", "cd sub && git tag v2 && git push origin v2",
+                        "git ls-remote --tags origin refs/tags/v3 | wc -l && git tag v3 HEAD && git push origin v3 && git push origin --delete feat/a"):
+            self.assertIsNone(self.refused(command), command)
+        # review of PR 105: list modes and option values were read as the name of a tag created, which let a branch through
+        for command in ("git tag v4 && git push origin v4:refs/heads/v4", "git tag -d v5 && git push origin v5", "git tag v6 && git push origin main v6",
+                        "git tag --points-at HEAD && git push origin HEAD", "git tag --contains main && git push origin main", "git tag --no-contains main && git push origin main",
+                        "git tag --merged main && git push origin main", "git tag --no-merged main && git push origin main", "git tag --contains=HEAD main && git push origin main",
+                        "git tag -n main && git push origin main", "git tag --sort main && git push origin main", "git tag --format main && git push origin main",
+                        "git tag -fd v1 && git push origin main", "git -C ../other tag main && git push origin main", "cd ../other && git tag main && cd - && git push origin main",
+                        # inner re-review of PR 105: git refuses HEAD as a tag name, and expands --cont to --contains
+                        "git tag HEAD; git push origin HEAD", "git tag --cont main && git push origin main", "git tag --points-a HEAD && git push origin HEAD"):
+            self.assertIn("no green record", self.refused(command) or "", command)
+
     def test_a_tag_pushed_as_a_branch_is_gated(self):
         # re-review of PR 62: a tag's commit sent to refs/heads/ is a branch tip like any other
         self.set_gate({"test": "true"})
@@ -3865,6 +3898,198 @@ class WaitingAndQuestions(unittest.TestCase):
         self.box.mc("needs", "add", "--why", "run the read", "--command", "ls", session="crew-1", cwd=self.box.worktree)
         out = json.loads(self.box.mc("--json", "reconcile", session="coord-1").stdout)
         self.assertNotIn("waiting-jason-without-need", [d["kind"] for d in out["drift"]])
+
+
+class TributeHolds(unittest.TestCase):
+    """Tribute owed but not to be paid yet: tribute #30 on 17 December 2026 was a local-db reset the user had to type while
+    three raiders queued for local-db, and the only place to say wait was its why."""
+
+    RESET = "supabase db reset --local"
+
+    def setUp(self):
+        self.box = Sandbox()
+        self.box.start()
+        self.box.mc("crew", "add", "--task", "T", "--branch", "feat/a", "--worktree", str(self.box.worktree), session="coord-1")
+        self.box.mc("join", session="crew-1", cwd=self.box.worktree)
+        self.dir = self.box.ledger_root / next(p.name for p in self.box.ledger_root.iterdir())
+
+    def status(self):
+        return json.loads(self.box.mc("--json", "status", session="coord-1").stdout)
+
+    def add(self, *args, session="coord-1", cwd=None):
+        return json.loads(self.box.mc("--json", "needs", "add", *args, session=session, cwd=cwd).stdout)
+
+    def need(self, n):
+        return next(x for x in self.status()["needs"] if x["n"] == n)
+
+    def test_a_held_tribute_is_owed_apart_without_its_command_until_released(self):
+        need = self.add("--why", "reset local-db for the PR", "--command", self.RESET, "--hold", "only when the chief says local-db is free")
+        n = str(need["n"])
+        self.assertIn("only when the chief says local-db is free", need["held"])
+        self.assertIn(f"needs release {n}", need["held"], "a hold naming no condition says how it lifts")
+        text = self.box.mc("status", session="coord-1").stdout
+        self.assertIn("## Tribute not yet payable", text)
+        self.assertNotIn("## Tribute owed", text)
+        self.assertNotIn(self.RESET, text, "a held tribute shows no command to copy")
+        context = self.box.hook("session-start", {"source": "resume"}, session="coord-1", cwd=self.box.repo)
+        self.assertNotIn("tribute owed", context)
+        self.assertIn(f"not yet payable, so not to be put to the user: #{n}", context)
+        page = (self.dir / "dashboard.html").read_text()
+        self.assertIn("Tribute not yet payable", page)
+        self.assertNotIn("supabase db reset", page)
+        self.assertIn("Nothing waits on you.", page)
+        refused = self.box.mc("needs", "start", n, "--by-user", session="coord-1", expect=1)
+        self.assertIn("not yet payable", refused.stdout)
+        released = self.box.mc("needs", "release", n, session="coord-1").stdout
+        self.assertIn("payable now", released)
+        self.assertIn(self.RESET, released, "the release hands the chief the line to give the user")
+        text = self.box.mc("status", session="coord-1").stdout
+        self.assertIn("## Tribute owed", text)
+        self.assertIn(self.RESET, text)
+        self.assertNotIn("not yet payable", text)
+        self.box.mc("needs", "start", n, "--by-user", session="coord-1")
+
+    def test_a_raider_may_not_hold_or_release_another_sessions_tribute(self):
+        n = self.add("--why", "x", "--command", "ls")["n"]
+        self.assertEqual(self.box.mc("needs", "hold", str(n), "--hold", "wait", session="crew-1", cwd=self.box.worktree, expect=1).returncode, 1)
+        self.box.mc("needs", "hold", str(n), "--hold", "wait", "--by-user", session="crew-1", cwd=self.box.worktree)
+        self.assertTrue(self.need(n)["held"])
+
+    def test_a_hold_lifts_by_itself_when_the_tribute_it_waits_on_closes(self):
+        first = self.add("--why", "apply the migration", "--command", "ls")["n"]
+        second = self.add("--why", "then rerun the read", "--command", "pwd", "--after-need", str(first))["n"]
+        self.assertEqual(self.need(second)["held"], f"payable when tribute #{first} closes")
+        self.box.mc("needs", "done", str(first), "--by-user")
+        self.assertNotIn("held", self.need(second))
+
+    def test_after_need_names_a_tribute_on_the_list_and_not_itself(self):
+        # review of PR 105: a number nobody holds read as closed, so `--after-need 99` held nothing
+        refused = self.box.mc("needs", "add", "--why", "x", "--command", "ls", "--after-need", "99", session="coord-1", expect=1)
+        self.assertIn("no tribute #99 to wait on", refused.stdout)
+        n = self.add("--why", "x", "--command", "ls")["n"]
+        refused = self.box.mc("needs", "hold", str(n), "--hold", "w", "--after-need", str(n), session="coord-1", expect=1)
+        self.assertIn(f"tribute #{n} cannot wait on itself", refused.stdout)
+        self.box.mc("needs", "done", str(n), "--by-user")
+        self.assertNotIn("held", self.add("--why", "y", "--command", "pwd", "--after-need", str(n)), "a closed tribute is a wait already met")
+
+    def test_a_hold_lifts_by_itself_when_the_pr_it_waits_on_merges(self):
+        n = self.add("--why", "run the backfill", "--command", "ls", "--hold", "after the schema lands", "--after-pr", "#500")["n"]
+        self.assertEqual(self.need(n)["held"], "after the schema lands; payable when #500 lands")
+        (self.dir / "pr-facts.json").write_text(json.dumps({"500": {"facts": {"state": "MERGED"}, "at": time.time()}}))
+        self.assertNotIn("held", self.need(n))
+
+    def test_a_gated_command_waits_on_the_dibs_ledger_and_is_payable_once_the_resource_is_free(self):
+        self.box.mc("request", "local-db", "--minutes", "15", "--what", "test run", session="crew-1", cwd=self.box.worktree)
+        need = self.add("--why", "reset local-db", "--command", self.RESET)
+        n = need["n"]
+        self.assertEqual(need["held"], "its command waits on local-db (T queued)")
+        self.box.mc("grant", "local-db", "--to", "T", "--minutes", "30", session="coord-1")
+        held = self.need(n)["held"]
+        self.assertRegex(held, r"^its command waits on local-db \(held by T until \d\d:\d\d\)$")
+        self.assertEqual(self.box.mc("needs", "start", str(n), "--by-user", expect=1).returncode, 1)
+        self.box.mc("release", "local-db", session="crew-1", cwd=self.box.worktree)
+        self.assertNotIn("held", self.need(n), "free with nobody queued: payable without a release")
+        self.assertIn(self.RESET, self.box.mc("status", session="coord-1").stdout)
+
+    def test_dibs_the_tributes_own_session_holds_do_not_hold_it_back(self):
+        self.box.mc("request", "local-db", "--minutes", "15", "--what", "the user's reset", session="crew-1", cwd=self.box.worktree)
+        self.box.mc("grant", "local-db", "--to", "T", session="coord-1")
+        self.assertNotIn("held", self.add("--why", "reset local-db", "--command", self.RESET, session="crew-1", cwd=self.box.worktree))
+
+    def test_a_named_resource_holds_a_command_it_does_not_gate_and_release_overrides_the_dibs(self):
+        self.box.mc("request", "local-db", "--minutes", "15", "--what", "test run", session="crew-1", cwd=self.box.worktree)
+        need = self.add("--why", "the gate", "--command", "warband.py gate", "--not-before-resource", "local-db")
+        n = need["n"]
+        self.assertEqual(need["held"], "payable when local-db (T queued) is free")
+        refused = self.box.mc("needs", "add", "--why", "x", "--not-before-resource", "nope", session="coord-1", expect=1)
+        self.assertIn("no resource nope", refused.stdout)
+        self.box.mc("needs", "release", str(n), session="coord-1")
+        self.assertNotIn("held", self.need(n), "a release is the chief's judgement and outranks the queue")
+        self.box.mc("needs", "hold", str(n), "--hold", "wait again", session="coord-1")
+        self.assertIn("wait again", self.need(n)["held"])
+
+    def test_hold_flags_belong_on_add_and_hold_and_a_held_tribute_may_still_be_paid(self):
+        n = str(self.add("--why", "x", "--command", "ls", "--hold", "later")["n"])
+        refused = self.box.mc("needs", "done", n, "--hold", "later", session="coord-1", expect=1)
+        self.assertIn("belong on needs add or needs hold", refused.stdout)
+        self.assertIn("wants --hold", self.box.mc("needs", "hold", n, session="coord-1", expect=1).stdout)
+        self.box.mc("needs", "done", n, "--by-user")
+        self.assertEqual([x["n"] for x in self.status()["needs"]], [])
+
+    def test_a_held_tribute_on_a_pr_holds_the_pr_rather_than_making_it_the_users_move(self):
+        base = {"state": "OPEN", "review_decision": "", "requested": ["max"], "changes_requested_by": [], "approved_by": [], "base": "main",
+                "head": "abc", "head_branch": "feat/a", "mergeable": "MERGEABLE", "draft": False, "checks": "good", "title": "t", "author": "jw"}
+        (self.dir / "pr-facts.json").write_text(json.dumps({"7": {"facts": base, "at": time.time()}}))
+        self.box.mc("prs", "add", "7", "--task", "T", session="coord-1")
+        self.box.mc("needs", "add", "--why", "reset for the PR", "--command", self.RESET, "--pr", "7", "--hold", "after the queue", session="coord-1")
+        summary = json.loads(self.box.mc("--json", "dashboard").stdout)
+        self.assertEqual(summary["mine"], [])
+        self.assertEqual((summary["totals"]["jason"], summary["totals"]["held"], summary["totals"]["not_yet_payable"]), (0, 1, 1))
+        page = (self.dir / "dashboard.html").read_text()
+        self.assertRegex(page, r"tribute #\d+ not yet payable: after the queue")
+        self.assertNotIn("supabase db reset", page)
+
+    def test_the_slate_reads_a_raiders_wait_against_the_hold_both_ways(self):
+        self.box.mc("request", "local-db", "--minutes", "15", "--what", "test run", session="crew-1", cwd=self.box.worktree)
+        self.box.mc("grant", "local-db", "--to", "T", session="coord-1")
+        # the chief raises the reset for T, and T waits on the user for it
+        n = self.add("--why", "reset for the other PR", "--command", self.RESET, "--for", "T")["n"]
+        self.box.mc("report", "--state", "waiting-jason", session="crew-1", cwd=self.box.worktree)
+        row = next(r for r in self.status()["sessions"] if r["session_id"] == "crew-1")
+        self.assertEqual(row["state"], "waiting-jason", "its own dibs do not hold its tribute back")
+        self.box.mc("release", "local-db", session="crew-1", cwd=self.box.worktree)
+        # another session now calls for local-db (its request file written as the CLI writes one): the tribute is held, and the raider waiting on the user draws as waiting
+        dibs = self.box.ledger_root / next(p.name for p in self.box.ledger_root.iterdir()) / "requests"
+        dibs.mkdir(exist_ok=True)
+        (dibs / "local-db__crew-2.json").write_text(json.dumps({"resource": "local-db", "session_id": "crew-2", "minutes": 15, "what": "tests", "at": time.time()}))
+        status = self.status()
+        self.assertTrue(next(x for x in status["needs"] if x["n"] == n)["held"])
+        row = next(r for r in status["sessions"] if r["session_id"] == "crew-1")
+        self.assertEqual((row["state"], row["waiting_on"]), ("waiting", f"tribute:{n} (not yet payable)"))
+        self.box.mc("report", "--state", "waiting", "--on", f"tribute:{n}", session="crew-1", cwd=self.box.worktree)
+        (dibs / "local-db__crew-2.json").unlink()
+        row = next(r for r in self.status()["sessions"] if r["session_id"] == "crew-1")
+        self.assertEqual(row["state"], "waiting-jason", "the hold lifted by itself, so the raider waits on the user again")
+
+    def test_a_reissue_of_a_held_tribute_stays_held_and_release_wants_a_hold(self):
+        old = self.add("--why", "reset", "--command", "ls", "--hold", "after the queue")["n"]
+        new = self.add("--why", "reset, with the flag", "--command", "ls -la", "--supersedes", str(old))
+        self.assertIn("after the queue", new["held"])
+        self.box.mc("needs", "release", str(new["n"]), session="coord-1")
+        refused = self.box.mc("needs", "release", str(new["n"]), session="coord-1", expect=1)
+        self.assertIn("payable already", refused.stdout)
+        newer = self.add("--why", "again", "--command", "pwd", "--supersedes", str(new["n"]))
+        self.assertNotIn("held", newer, "a released tribute's re-issue is payable")
+
+    def test_waiting_jason_on_a_held_tribute_is_named_as_a_wait(self):
+        self.box.mc("needs", "add", "--why", "reset", "--command", self.RESET, "--hold", "after the queue", session="crew-1", cwd=self.box.worktree)
+        self.box.mc("report", "--state", "waiting-jason", session="crew-1", cwd=self.box.worktree)
+        kinds = [d["kind"] for d in json.loads(self.box.mc("--json", "reconcile", session="coord-1").stdout)["drift"]]
+        self.assertIn("waiting-jason-on-held", kinds)
+        self.assertNotIn("waiting-jason-without-need", kinds)
+
+    def test_needs_list_marks_a_held_tribute(self):
+        # inner re-review of PR 105: needs list printed the run raw, so a held tribute read as payable there alone
+        n = self.add("--why", "reset", "--command", self.RESET, "--hold", "after the queue")["n"]
+        listed = json.loads(self.box.mc("needs", "list", session="coord-1").stdout)
+        self.assertIn("after the queue", next(x for x in listed if x["n"] == n)["held"])
+
+    def test_a_hold_on_a_superseded_tribute_waits_on_its_successor(self):
+        # inner re-review of PR 105: a re-issue closes the old number, which read as the wait being met
+        first = self.add("--why", "apply the migration", "--command", "ls")["n"]
+        second = self.add("--why", "then rerun the read", "--command", "pwd", "--after-need", str(first))["n"]
+        third = self.add("--why", "apply the migration again", "--command", "ls -a", "--supersedes", str(first))["n"]
+        self.assertEqual(self.need(second)["held"], f"payable when tribute #{third} closes")
+        self.box.mc("needs", "done", str(third), "--by-user")
+        self.assertNotIn("held", self.need(second))
+
+    def test_a_wait_on_a_closed_tribute_is_drift(self):
+        # inner re-review of PR 105: `waiting --on tribute:n` drew as waiting long after #n was paid
+        n = self.add("--why", "x", "--command", "ls")["n"]
+        self.box.mc("report", "--state", "waiting", "--on", f"tribute:{n}", session="crew-1", cwd=self.box.worktree)
+        self.box.mc("needs", "done", str(n), "--by-user")
+        drift = json.loads(self.box.mc("--json", "reconcile", session="coord-1").stdout)["drift"]
+        self.assertIn("waiting-on-closed-tribute", [d["kind"] for d in drift])
 
 
 class Dashboard(unittest.TestCase):

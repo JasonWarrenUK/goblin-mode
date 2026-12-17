@@ -45,6 +45,10 @@ a.total:hover, a.total:focus-visible { text-decoration: underline; }
 .ref { font: 1rem/1 var(--font-marker); color: inherit; white-space: nowrap; }
 .where { grid-column: 2 / 4; font: .85rem/1.4 var(--font-print); }
 .your-move .none { margin: 0; font: 1rem/1.5 var(--font-body); }
+/* tribute owed but not yet payable: set apart under its own heading, dimmed and drawn without a command to copy */
+.your-move .not-yet { margin: calc(var(--space) * 2) 0 var(--space); font: 1.1rem/1.2 var(--font-marker); color: var(--slip-ink); }
+.moves.held > li { opacity: .7; }
+.held-why { display: block; font: 400 .85rem/1.4 var(--font-print); font-style: italic; }
 
 /* the table: one column per group, as many as the width holds */
 .table { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: calc(var(--space) * 4) calc(var(--space) * 3); margin-top: calc(var(--space) * 4); align-items: start; }
@@ -90,6 +94,7 @@ h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space) calc
 .tributes li { padding: var(--space) calc(var(--space) * 1.25); border-radius: var(--radius-md); background: var(--slip); color: var(--slip-ink); font-size: .9rem; overflow-wrap: anywhere; }
 .tributes .kind { display: block; font: 600 .72rem/1.4 var(--font-print); letter-spacing: .05em; text-transform: uppercase; color: var(--slip-accent); }
 .tributes .agreed { font-style: italic; outline: 1px dashed var(--slip-line); outline-offset: -4px; }
+.tributes .held { opacity: .7; outline: 1px dashed var(--slip-line); outline-offset: -4px; }
 code { font: .82rem/1.45 var(--font-mono); overflow-wrap: anywhere; }
 .cmd { display: block; margin-top: 6px; padding: 6px 8px; border-radius: var(--radius-sm); background: var(--exhibit); color: var(--exhibit-ink); }
 .empty { font: 1rem/1.5 var(--font-body); }

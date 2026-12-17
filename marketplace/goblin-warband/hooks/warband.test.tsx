@@ -903,6 +903,33 @@ test('a started need sits in its own Running group with its start time, off the 
 	expect(second?.[second.indexOf('--note') + 1]).toBe('the session watches it')
 })
 
+test('a tribute not yet payable sits in its own group with why it waits, no command to copy and no agreed button; /release-tribute makes it payable', async ($, on) => {
+	const held = { ...STATUS.needs[0], id: 'n2', n: 2, why: 'reset local-db for your PR', command: 'pnpm db:reset', held: 'its command waits on local-db (held by R2 until 13:44; R4, R7 queued)' }
+	const { calls } = world(on, 'coord-1', { ...STATUS, needs: [STATUS.needs[0], held] })
+	const snap = parseSnapshot(JSON.stringify({ ...STATUS, needs: [STATUS.needs[0], held] }), NOON)
+	expect(needGroups(snap.needs).open.map(n => n.n)).toEqual([1])
+	expect(needGroups(snap.needs).held.map(n => n.n)).toEqual([2])
+	expect(snap.needs[0]?.held).toBeNull()
+	await $.session.start({ cwd: '/code/app', surface: 'terminal', isInteractive: true })
+	await $.command.run({ ...RUN, command: 'show-slate', args: '' })
+	const ui = await $.ui.mount(PANE)
+	expect((await ui.find({ type: 'Text', text: /^Tribute owed · 1$/ }))?.text).toBe('Tribute owed · 1')
+	expect((await ui.find({ type: 'Text', text: /^Tribute not yet payable · 1$/ }))?.text).toBe('Tribute not yet payable · 1')
+	expect(await ui.find({ type: 'Text', text: /pnpm db:reset/ })).toBeUndefined()
+	expect((await ui.find({ type: 'Text', text: /^not yet: its command waits on local-db/ }))?.text).toContain('R4, R7 queued')
+	await ui.press({ key: 'row-need:2' })
+	// paid stays (a held tribute may still be closed); agreed does not, so it cannot be marked typed by reflex
+	expect(await ui.find({ key: 'done' })).toBeDefined()
+	expect(await ui.find({ key: 'started' })).toBeUndefined()
+	await ui.unmount()
+	await $.command.run({ ...RUN, command: 'release-tribute', args: '2' })
+	const release = calls.find(c => c.includes('needs') && c.includes('release'))
+	expect(release).toEqual(expect.arrayContaining(['needs', 'release', '2', '--by-user']))
+	await $.command.run({ ...RUN, command: 'hold-tribute', args: '1 after R2 is done' })
+	const hold = calls.find(c => c.includes('needs') && c.includes('hold'))
+	expect(hold?.[hold.indexOf('--hold') + 1]).toBe('after R2 is done')
+})
+
 test('helpers: a notice goes to live, working crew only, never to a done or retired session', async () => {
 	const [base] = STATUS.sessions
 	const snap = parseSnapshot(JSON.stringify({ ...STATUS, sessions: [
