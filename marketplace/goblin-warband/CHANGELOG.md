@@ -4,6 +4,19 @@ All notable changes to this plugin are documented here, newest first.
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-17
+
+### Added
+
+- A tribute can be owed but not yet payable. `needs add --hold <why>` sets it apart, and `--after-pr`, `--after-need` and `--not-before-resource` name what makes it payable; `needs hold <n>` and `needs release <n>` (`/hold-tribute` and `/release-tribute` in the slate) set and lift a hold later. Before, the only way to say wait was the free-text why, and tribute #30 on the flume raid showed a local-db reset as owed while three raiders queued for local-db.
+- A tribute whose command touches a gated resource waits on that resource's dibs while another session holds or has called for it, and turns payable by itself once it is free with nobody queued.
+- A held tribute is listed under `Tribute not yet payable` with its reason and without its command on the slate, the spoils page, the your-move slip, `needs list` and the chief's session-start context, and is left out of what the user is told they owe. `needs start` refuses it; `needs done` still closes it.
+- A raider can report `waiting --on tribute:<n>`. Its row draws as awaiting tribute once that tribute turns payable, and a raider awaiting tribute that is all held draws as waiting. Reconcile names a raider awaiting a held tribute, or waiting on one already closed.
+
+### Fixed
+
+- The push gate lets a tag through when the same command line creates it first (`git tag v0.13.0 <sha> && git push origin v0.13.0`). It reads `git tag` options the way git does, so a list filter (`--contains`, `--points-at`, `-n`) creates nothing and `-am` takes its message, and it never takes `HEAD` or an existing branch for a tag made on the line.
+
 ## [1.3.0] - 2026-12-16
 
 ### Added
