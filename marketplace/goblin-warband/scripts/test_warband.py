@@ -3487,6 +3487,17 @@ class PushGate(unittest.TestCase):
         self.box.mc("gate", cwd=self.repo)
         self.assertIsNone(self.refused())
 
+    def test_a_tag_created_earlier_on_the_line_carries_no_tip(self):
+        # 17 December 2026: the hook reads the line before `git tag` runs, so the tag pushed after it was taken for a branch and HEAD's record was asked for
+        self.set_gate({"test": "true"})
+        for command in ("git tag v0.13.0 HEAD && git push origin v0.13.0",
+                        'TAG="$(safe-version-next.sh)" && git tag "$TAG" && git push origin "$TAG"',
+                        "git tag -a v2 -m 'release v2' && git push origin v2",
+                        "git ls-remote --tags origin refs/tags/v3 | wc -l && git tag v3 HEAD && git push origin v3 && git push origin --delete feat/a"):
+            self.assertIsNone(self.refused(command), command)
+        for command in ("git tag v4 && git push origin v4:refs/heads/v4", "git tag -d v5 && git push origin v5", "git tag v6 && git push origin main v6"):
+            self.assertIn("no green record", self.refused(command) or "", command)
+
     def test_a_tag_pushed_as_a_branch_is_gated(self):
         # re-review of PR 62: a tag's commit sent to refs/heads/ is a branch tip like any other
         self.set_gate({"test": "true"})

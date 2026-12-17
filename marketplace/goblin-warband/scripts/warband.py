@@ -4447,6 +4447,10 @@ GATE_DIR = ("goblin-warband", "gate")
 PUSH_NO_BRANCH = ("--dry-run", "-n", "--delete", "-d", "--tags")
 # `git push` options that take a separate value, so the value is not mistaken for the remote or a refspec
 PUSH_VALUE_FLAGS = ("--repo", "-o", "--push-option", "--receive-pack", "--exec", "--signed")
+# `git tag` options that take a separate value, so the value is not mistaken for the tag's name
+TAG_VALUE_FLAGS = ("-m", "--message", "-F", "--file", "-u", "--local-user", "--cleanup", "--trailer")
+# `git tag` modes that create nothing
+TAG_NO_CREATE = ("-d", "--delete", "-l", "--list", "-v", "--verify")
 
 
 def push_gate(config: dict) -> dict | None:
@@ -4488,9 +4492,29 @@ def gate_running(lock: Path) -> bool:
     return isinstance(row, dict) and process_alive(row.get("pid"))
 
 
+def created_tag(args: list[str]) -> str | None:
+    """The name a `git tag` line creates, as written (`v1.2.0`, or `$TAG` unexpanded), or None for a delete, a list or a verify."""
+    if any(word in TAG_NO_CREATE for word in args):
+        return None
+    skip = False
+    for word in args:
+        if skip:
+            skip = False
+        elif word in TAG_VALUE_FLAGS:
+            skip = True
+        elif not word.startswith("-"):
+            return word
+    return None
+
+
 def git_pushes(command: str) -> list[dict]:
-    """Each `git push` on a shell line as {"args": words after push, "cd": cd target seen before it, "git_dir": the -C directory}."""
+    """Each `git push` on a shell line as {"args": words after push, "cd": cd target seen before it, "git_dir": the -C directory,
+    "new_tags": the tag names a `git tag` earlier on the line creates}.
+
+    The hook reads the line before any of it runs, so `git tag v1 && git push origin v1` (or the tag recipe's
+    `git tag "$TAG" && git push origin "$TAG"`) pushes a tag git cannot see yet: the name as written is what says it is one."""
     out = []
+    new_tags: set[str] = set()
     for words, cd_target in simple_commands(command):
         if not words or os.path.basename(words[0]) != "git":
             continue
@@ -4503,7 +4527,11 @@ def git_pushes(command: str) -> list[dict]:
             else:
                 i += 1
         if i < len(words) and words[i] == "push":
-            out.append({"args": words[i + 1:], "cd": cd_target, "git_dir": git_dir})
+            out.append({"args": words[i + 1:], "cd": cd_target, "git_dir": git_dir, "new_tags": set(new_tags)})
+        elif i < len(words) and words[i] == "tag":
+            name = created_tag(words[i + 1:])
+            if name:
+                new_tags.add(name)
     return out
 
 
@@ -4525,8 +4553,9 @@ def push_refspecs(args: list[str]) -> list[str]:
     return push_positionals(args)[1:]
 
 
-def carries_no_branch(where: str, refspec: str) -> bool:
-    """A deletion (`:branch`) or a tag: a push of either has no tip to have tested.
+def carries_no_branch(where: str, refspec: str, new_tags: set[str] | frozenset[str] = frozenset()) -> bool:
+    """A deletion (`:branch`) or a tag: a push of either has no tip to have tested. `new_tags` are the names a `git tag`
+    earlier on the same line creates, which git cannot resolve yet when the hook reads the line.
 
     A tag sent to `refs/heads/` is a branch tip like any other, so it is not excused."""
     source, _, destination = refspec.lstrip("+").partition(":")
@@ -4534,7 +4563,7 @@ def carries_no_branch(where: str, refspec: str) -> bool:
         return True
     if destination.startswith("refs/heads/"):
         return False
-    return source.startswith("refs/tags/") or run_git(where, "rev-parse", "-q", "--verify", f"refs/tags/{source}") is not None
+    return source.startswith("refs/tags/") or source in new_tags or run_git(where, "rev-parse", "-q", "--verify", f"refs/tags/{source}") is not None
 
 
 def push_base(where: str) -> str | None:
@@ -4560,7 +4589,7 @@ def gate_refusal(gate: dict, push: dict, where: str) -> str | None:
     # `--tags` pushes the listed refspecs as well, so it carries no branch tip only when none is listed
     if any(arg in PUSH_NO_BRANCH for arg in args if arg != "--tags") or ("--tags" in args and not refspecs):
         return None
-    branch_specs = [spec for spec in refspecs if not carries_no_branch(where, spec)]
+    branch_specs = [spec for spec in refspecs if not carries_no_branch(where, spec, push.get("new_tags") or frozenset())]
     if refspecs and not branch_specs:
         return None
     head = run_git(where, "rev-parse", "HEAD")
