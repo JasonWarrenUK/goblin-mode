@@ -4595,7 +4595,10 @@ def carries_no_branch(where: str, refspec: str, new_tags: set[str] | frozenset[s
         return True
     if destination.startswith("refs/heads/"):
         return False
-    return source.startswith("refs/tags/") or source in new_tags or run_git(where, "rev-parse", "-q", "--verify", f"refs/tags/{source}") is not None
+    # a name the line's `git tag` creates is believed only when it cannot be a branch: git refuses HEAD as a tag name, and
+    # an abbreviated list flag (`--cont main`) reads to the parser as a name, so a branch that already exists is not excused
+    created_here = source in new_tags and source not in ("HEAD", "@") and run_git(where, "rev-parse", "-q", "--verify", f"refs/heads/{source}") is None
+    return source.startswith("refs/tags/") or created_here or run_git(where, "rev-parse", "-q", "--verify", f"refs/tags/{source}") is not None
 
 
 def push_base(where: str) -> str | None:

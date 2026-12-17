@@ -3515,7 +3515,9 @@ class PushGate(unittest.TestCase):
                         "git tag --points-at HEAD && git push origin HEAD", "git tag --contains main && git push origin main", "git tag --no-contains main && git push origin main",
                         "git tag --merged main && git push origin main", "git tag --no-merged main && git push origin main", "git tag --contains=HEAD main && git push origin main",
                         "git tag -n main && git push origin main", "git tag --sort main && git push origin main", "git tag --format main && git push origin main",
-                        "git tag -fd v1 && git push origin main", "git -C ../other tag main && git push origin main", "cd ../other && git tag main && cd - && git push origin main"):
+                        "git tag -fd v1 && git push origin main", "git -C ../other tag main && git push origin main", "cd ../other && git tag main && cd - && git push origin main",
+                        # inner re-review of PR 105: git refuses HEAD as a tag name, and expands --cont to --contains
+                        "git tag HEAD; git push origin HEAD", "git tag --cont main && git push origin main", "git tag --points-a HEAD && git push origin HEAD"):
             self.assertIn("no green record", self.refused(command) or "", command)
 
     def test_a_tag_pushed_as_a_branch_is_gated(self):
