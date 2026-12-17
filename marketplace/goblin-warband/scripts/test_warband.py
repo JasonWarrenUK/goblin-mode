@@ -4068,6 +4068,12 @@ class TributeHolds(unittest.TestCase):
         self.assertIn("waiting-jason-on-held", kinds)
         self.assertNotIn("waiting-jason-without-need", kinds)
 
+    def test_needs_list_marks_a_held_tribute(self):
+        # inner re-review of PR 105: needs list printed the run raw, so a held tribute read as payable there alone
+        n = self.add("--why", "reset", "--command", self.RESET, "--hold", "after the queue")["n"]
+        listed = json.loads(self.box.mc("needs", "list", session="coord-1").stdout)
+        self.assertIn("after the queue", next(x for x in listed if x["n"] == n)["held"])
+
     def test_a_hold_on_a_superseded_tribute_waits_on_its_successor(self):
         # inner re-review of PR 105: a re-issue closes the old number, which read as the wait being met
         first = self.add("--why", "apply the migration", "--command", "ls")["n"]

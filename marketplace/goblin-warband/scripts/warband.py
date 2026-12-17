@@ -3416,7 +3416,8 @@ def needs_locked(args, ledger: Ledger) -> int:
     session_id = caller_session(args.session)
     needs = run.setdefault("needs", [])
     if args.action == "list":
-        print(json.dumps(needs, indent=2))
+        # marked as every other reader marks them, so a held tribute's command does not read as one to copy
+        print(json.dumps(with_holds(needs, tribute_holds(ledger, run)), indent=2))
         return 0
     # each link flag belongs to one action; a swap of --supersedes for --superseded-by used to pass with nothing recorded
     if args.supersedes and args.action != "add":
