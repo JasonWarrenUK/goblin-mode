@@ -2,10 +2,10 @@
 name: "Docs: Changelog"
 description: "Build or update the changelog from conventional commits and project it to every surface the project uses"
 when_to_use: "After a release tag lands (pr-land names this moment), or when the user asks for a changelog, release notes, a what's-new page or to bring an existing CHANGELOG.md up to date."
-model: sonnet # was haiku: auto mode skips haiku and keeps the session model, which is sometimes Fable here; sonnet pins it
+model: haiku
 effort: medium
 metadata:
-  glyph: ᛊ
+  glyph: ᚺ
   family: doc
   goblin-spinner: reading the commits|writing history|projecting the changelog
 disable-model-invocation: false # programmatic (built from commits), and its trigger moment follows pr-land; approval gates the write

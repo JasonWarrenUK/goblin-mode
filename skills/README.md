@@ -61,9 +61,9 @@ Claude can load these automatically when relevant.
 | `/artefact-playground` | ᛊ sonnet | Creates interactive HTML playgrounds: self-contained single-file explorers that let users configure… |
 | `/branch-rename` | ᛊ sonnet | Check the current branch name against convention (type/short-description) and rename it if it drifte… |
 | `/clod-config-skill_conventions` |  | Jason's placement, invocation and metadata conventions for creating or editing skills |
-| `/commit-batch` | ᛊ sonnet | Split uncommitted changes into granular commits. |
-| `/commit-one` | ᛊ sonnet | Generate a commit message. If nothing staged, stage all changes. |
-| `/doc-changelog` | ᛊ sonnet | Build or update the changelog from conventional commits and project it to every surface the project… |
+| `/commit-batch` | ᚺ haiku | Split uncommitted changes into granular commits. |
+| `/commit-one` | ᚺ haiku | Generate a commit message. If nothing staged, stage all changes. |
+| `/doc-changelog` | ᚺ haiku | Build or update the changelog from conventional commits and project it to every surface the project… |
 | `/doc-readme` | ᛟ opus | Create or update a README for the project root or any directory |
 | `/dossier-record` |  | Record a durable fact about a person Jason works with, in their own dossier file |
 | `/pr-create` | ᛟ opus | Create a pull request to main, or a stacked PR onto a parent branch: wordy or shiny (with screenshot… |
