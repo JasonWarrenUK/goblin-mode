@@ -50,19 +50,19 @@ When invoked by another agent (session-orchestrator, ship-checker, session-close
 
 ```markdown
 ## Task Sync Report
-**Source**: [detected task source — see docs/reference/task-trackers/]
+**Source**: [detected task source; see docs/reference/task-trackers/]
 
 ### Status Updates
-- [ID/branch] "Task title" — `Previous` → `Current` (reason)
+- [ID/branch] "Task title": `Previous` → `Current` (reason)
 
 ### Orphaned Tasks
-- [ID/branch] "Task title" — status doesn't match git state
+- [ID/branch] "Task title": status doesn't match git state
 
 ### Untracked Branches
-- `feat/dark-mode-toggle` — no matching task (create one?)
+- `feat/dark-mode-toggle`: no matching task (create one?)
 
 ### No Action Needed
-- [ID/branch] "Task title" — status matches git state ✓
+- [ID/branch] "Task title": status matches git state ✓
 ```
 
 ## Automation Level
