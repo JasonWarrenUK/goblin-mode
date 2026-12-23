@@ -37,7 +37,7 @@ Strip a trailing `loop` (optionally followed by an integer `N`) from `$ARGUMENTS
 
 Invoke the `goblin-scout:suggest-waypoint` skill with `$ARGUMENTS`. Take its chosen waypoint (ID, description, dependencies) as this run's target. If `goblin-scout:suggest-waypoint` reports no ready candidate (empty candidate set, or an assignee filter matched nothing), stop here; write `BLOCKED.md` (Step 8) rather than picking arbitrarily.
 
-**The run's only gate:** present the chosen task (ID, description, dependencies, the signals that drove the pick) and **await the user's approval before touching anything**. A veto ends the run cleanly; offer `next-task-group` so they can choose manually. Everything after this gate runs unattended to completion.
+**The run's only gate:** present the chosen task (ID, description, dependencies, the signals that drove the pick) and **await the user's approval before touching anything**. A veto ends the run cleanly; offer `goblin-scout:survey-waypoints` so they can choose manually. Everything after this gate runs unattended to completion.
 
 Cross-check the chosen task's `dependsOn` against `roadbook.json` directly: every dependency must show `status: done`. `goblin-scout:suggest-waypoint`'s `ready` set should already guarantee this, but this is the hard-rule-3 checkpoint: if anything is unmet, stop and write `BLOCKED.md` now, before touching git.
 
@@ -131,6 +131,6 @@ Report at the end of the whole `loop` run: how many cycles completed, which stop
 
 ## Red flags
 
-**Never:** hand-edit the PHASE file, Mermaid block, prose overview or chart directly: `goblin-scout:tend-roadbook` only. **Never:** `git stash` without checking `git status` and `git stash list` first. **Never:** invent a resolution to an unmet dependency or genuine ambiguity: write `BLOCKED.md` instead. **Never:** push with a red test/typecheck/lint gate, or while one is still running. **Never:** open the PR before Step 5.5's fresh-eyes review has run. **Never:** amend a commit `pr-review` already reviewed; fix findings in a new commit. **Never:** skip `pr-create`'s own approval pause for the PR description. **Never:** branch a dependent task from `main` while its parent's PR is unmerged; stack on the parent branch or stop. **Never:** `git commit --no-verify` or `-c slop.commitMsg=off`; a rejected message gets rewritten once, then the run stops.
+**Never:** hand-edit the PHASE file, Mermaid block, prose overview or chart directly: `goblin-scout:tend-roadbook` only. **Never:** `git stash` without checking `git status` and `git stash list` first. **Never:** invent a resolution to an unmet dependency or genuine ambiguity: write `BLOCKED.md` instead. **Never:** push with a red test/typecheck/lint gate, or while one is still running. **Never:** open the PR before Step 5.5's fresh-eyes review has run. **Never:** amend a commit `pr-review` already reviewed; fix findings in a new commit. **Never:** open a PR for a task the user has not approved at Step 1's gate; that approval is what lets `pr-create` run with `auto`. **Never:** branch a dependent task from `main` while its parent's PR is unmerged; stack on the parent branch or stop. **Never:** `git commit --no-verify` or `-c slop.commitMsg=off`; a rejected message gets rewritten once, then the run stops.
 
 <raw-arguments value="$ARGUMENTS" />
