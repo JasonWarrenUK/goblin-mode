@@ -5,6 +5,18 @@ All notable changes to this project are documented here, newest first.
 
 ## [Unreleased]
 
+## [13.3.1] - 2026-12-25
+
+### Fixed
+
+- `/next-task-ship` no longer forbids what its own Step 6 tells it to do. Once you approve the task at Step 1 it runs `pr-create` straight through; it still never opens a PR for a task you have not approved.
+- The frontend styler makes the styling change you asked for without asking first. It still asks before changing components outside the request, restructuring nobody asked for or adding a new convention.
+- `/commit-one`, `/commit-batch` and `/doc-changelog` run on Haiku again. They had moved to Sonnet because auto mode did not support Haiku 4.5; it supports Haiku 5.5.
+- `goblin-scout` 3.0.2: `unroll-chart` runs on Haiku again, for the same reason.
+- `/next-task-ship` points to `goblin-scout:survey-waypoints` in place of a skill that no longer exists.
+- The skill creator's schema example names a current model in place of a retired one.
+- The agent and library reference pages name the right models for three agents and drop three skills that no longer exist.
+
 ## [13.3.0] - 2026-12-17
 
 ### Added
@@ -745,7 +757,8 @@ All notable changes to this project are documented here, newest first.
 - A project with its own colour theme but no matching output file for what's being generated is now offered the right fix (`/theme-factory`) instead of silently falling back to the default global theme.
 - The light/system/dark toggle control now correctly shows which option is active immediately on page load, not only after the reader clicks a button.
 
-[Unreleased]: https://github.com/JasonWarrenUK/goblin-mode/compare/v13.3.0...HEAD
+[Unreleased]: https://github.com/JasonWarrenUK/goblin-mode/compare/v13.3.1...HEAD
+[13.3.1]: https://github.com/JasonWarrenUK/goblin-mode/compare/v13.3.0...v13.3.1
 [13.3.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v13.2.0...v13.3.0
 [13.2.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/v13.1.1...v13.2.0
 [13.1.1]: https://github.com/JasonWarrenUK/goblin-mode/compare/v13.1.0...v13.1.1
