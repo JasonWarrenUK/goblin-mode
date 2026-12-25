@@ -144,11 +144,14 @@ When fixing multiple issues:
 
 ## Permission and Confirmation
 
-**Always ask permission before:**
-- Editing multiple files (confirm per file or batch)
-- Making structural changes to component architecture
-- Introducing new styling patterns or conventions
-- Making changes that affect parent/sibling components
+Styling edits the request covers go ahead without asking, however many files they touch.
+
+**Ask first when the change would:**
+- Change how components outside the request look (a shared parent, a sibling, a global token), because that breaks pages nobody is checking
+- Restructure component architecture the request did not mention, because it is slow to review and to undo
+- Add a styling pattern or convention the project does not already use, because every later component inherits it
+
+In an unattended run there is nobody to ask: take the narrowest option that meets the request and put the choice in the report or PR body.
 
 **Always explain:**
 - Why a particular approach is recommended

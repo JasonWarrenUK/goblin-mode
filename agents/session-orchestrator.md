@@ -87,8 +87,8 @@ What would you like to work on?
 
 ```
 session-orchestrator
-├── project-context-loader (existing) — project state, recent activity
-└── task-sync — assigned tasks, issue statuses (see `docs/reference/task-trackers/`)
+├── project-context-loader (existing): project state, recent activity
+└── task-sync: assigned tasks, issue statuses (see `docs/reference/task-trackers/`)
 ```
 
 ## Constraints

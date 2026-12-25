@@ -40,7 +40,7 @@ Invoke `task-sync` as a subagent to:
 Produce a structured summary suitable for a work record entry (reuses the format from `library/templates/work-record.md`):
 
 ```markdown
-### [Date] — [Project Name]
+### [Date]: [Project Name]
 
 **Accomplished:**
 - [Commit/change summaries grouped by theme]
@@ -84,7 +84,7 @@ Store at `.claude/session-state.json` in the project root.
 
 ```
 session-closer
-└── task-sync — ensure task tracker state is current (see `docs/reference/task-trackers/`)
+└── task-sync: ensure task tracker state is current (see `docs/reference/task-trackers/`)
 ```
 
 ## Output Format

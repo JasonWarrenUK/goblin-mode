@@ -178,7 +178,7 @@ When reviewing a design:
 - [Non-blocking concerns for future iteration]
 
 ## Recommendation
-[Proceed / Adjust / Rethink] — [Brief justification]
+[Proceed / Adjust / Rethink]: [Brief justification]
 ```
 
 ---

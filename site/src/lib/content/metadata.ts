@@ -309,7 +309,7 @@ export const METADATA: StagePage = {
 			{
 				"path": "skills/commit-one/SKILL.md",
 				"lang": "markdown",
-				"text": "---\nname: \"Commit: One\"\ndescription: \"Generate a commit message. If nothing staged, stage all changes.\"\n...\nmodel: sonnet # was haiku: auto mode skips haiku and keeps the session model, which is sometimes Fable here; sonnet pins it\neffort: low\nmetadata:\n  glyph: ᛊ\n  family: commit\n  goblin-spinner: writing the message|staging|committing\n...\n---"
+				"text": "---\nname: \"Commit: One\"\ndescription: \"Generate a commit message. If nothing staged, stage all changes.\"\n...\nmodel: haiku\neffort: low\nmetadata:\n  glyph: ᚺ\n  family: commit\n  goblin-spinner: writing the message|staging|committing\n...\n---"
 			},
 			{
 				"path": "library/scripts/skill-lint.py",
@@ -332,7 +332,7 @@ export const METADATA: StagePage = {
 				"label": "R.a",
 				"file": "skills/commit-one/SKILL.md",
 				"line": 8,
-				"html": "<code>glyph: ᛊ</code> repeats <code>model: sonnet</code> as a rune, as <code>hands-off</code> repeats <code>disallowed-tools</code>. On 30 September 2026, <code>project-tag_version</code> moved from haiku to sonnet and kept Haiku's rune, ᚺ, until goblin-jester read the field. The rune was fixed on 8 October, and <code>skill-lint.py</code> arrived the next day."
+				"html": "<code>glyph: ᚺ</code> repeats <code>model: haiku</code> as a rune, as <code>hands-off</code> repeats <code>disallowed-tools</code>. On 30 September 2026, <code>project-tag_version</code> moved from haiku to sonnet and kept Haiku's rune, ᚺ, until goblin-jester read the field. The rune was fixed on 8 October, and <code>skill-lint.py</code> arrived the next day."
 			},
 			{
 				"label": "R.b",

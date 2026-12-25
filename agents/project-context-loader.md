@@ -97,7 +97,7 @@ When invoked for a project, you will:
 - **Focus**: [What's the current work theme?]
 
 ## Domain Model
-[Brief entity-relationship map — Mermaid ER diagram or plain text showing core entities and connections]
+[Brief entity-relationship map: Mermaid ER diagram or plain text showing core entities and connections]
 
 ## Architecture Highlights
 [Key architectural decisions from ADRs or code patterns]

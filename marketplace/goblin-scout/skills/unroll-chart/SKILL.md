@@ -2,10 +2,10 @@
 name: "Unroll Chart"
 description: "Generate the chart (the roadbook's interactive HTML page) deterministically via roadbook.py render."
 when_to_use: "When you want to view or share the current roadbook as the chart, an interactive HTML page, rather than reading roadbook.json directly."
-model: sonnet # was haiku: auto mode skips haiku and keeps the session model, which is sometimes Fable or Opus here; sonnet pins it
+model: haiku
 effort: low
 metadata:
-  glyph: ᛊ
+  glyph: ᚺ
   family: artefact
 disable-model-invocation: false
 allowed-tools: ["Read", "Glob", "Bash(python3:*)", "Bash(open:*)"]
