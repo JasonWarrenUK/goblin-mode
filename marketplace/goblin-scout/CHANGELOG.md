@@ -5,6 +5,12 @@ All notable changes to this project are documented here, newest first.
 
 ## [Unreleased]
 
+## [3.0.2] - 2026-12-25
+
+### Fixed
+
+- `unroll-chart` runs on Haiku again when you type it. It had moved to Sonnet because auto mode did not support Haiku 4.5; it supports Haiku 5.5.
+
 ## [3.0.1] - 2026-11-28
 
 ### Fixed
@@ -219,7 +225,8 @@ The plugin's API is declared stable: `stats --json`, `graph --mermaid`, the rend
 - The dashboard's Overview grid no longer collapses a tiered phase's milestones into a single narrow column.
 - Three skills are synced to the conventions reference.
 
-[Unreleased]: https://github.com/JasonWarrenUK/goblin-mode/compare/goblin-scout-v3.0.1...HEAD
+[Unreleased]: https://github.com/JasonWarrenUK/goblin-mode/compare/goblin-scout-v3.0.2...HEAD
+[3.0.2]: https://github.com/JasonWarrenUK/goblin-mode/compare/goblin-scout-v3.0.1...goblin-scout-v3.0.2
 [3.0.1]: https://github.com/JasonWarrenUK/goblin-mode/compare/goblin-scout-v3.0.0...goblin-scout-v3.0.1
 [3.0.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/roadmap-v2.10.0...goblin-scout-v3.0.0
 [2.10.0]: https://github.com/JasonWarrenUK/goblin-mode/compare/roadmap-v2.9.0...roadmap-v2.10.0
