@@ -178,8 +178,8 @@ substitution is the anonymisation), and its fields must be a
 named project, a direct quote of what someone said they reject) down to the
 *behavioural pattern* those facts imply, the same distance a
 scope-generalised field already keeps (compare how `cedric`'s `stake` field
-names "the codebase's own claims about itself" rather than `fac-cra` by
-name). If a field can't be generalised without losing everything that made it
+names "the codebase's own claims about itself" rather than any one
+repository by name). If a field can't be generalised without losing everything that made it
 worth deriving, leave it for the interview instead of writing the specific
 version.
 
