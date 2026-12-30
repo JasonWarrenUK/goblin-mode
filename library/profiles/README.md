@@ -21,14 +21,15 @@ attacks a target (a document or a branch), used by the `red-doc`/`red-branch`
 skills. It is tracked, because the reports it produces are meant to be read
 and iterated on, sometimes by other people.
 
-A persona can be derived from a real dossier entry — Cedric is Max's persona.
+A persona can be derived from a real dossier entry, as Cedric is from a colleague.
 That link is written on both sides via `linkedProfileIds`, which references
 each side's stable `id` rather than a name or slug, and it is safe on two
 layers: the persona carries an **invented name**, never the real one, and the
-link itself points at an opaque id, not a name — nobody reading the tracked
-`personas/` directory can identify Max from Cedric's file, even by following
-the link. See [personas/README.md](personas/README.md)'s privacy section for
-the full discipline, and [dossier/README.md](dossier/README.md) for the
+link itself points at an opaque id, not a name. Nobody reading the tracked
+files can identify the colleague from Cedric's file, even by following the
+link. That only holds while no tracked file, this one included, names the
+person a persona came from. See
+[personas/README.md](personas/README.md)'s privacy section for the full discipline, and [dossier/README.md](dossier/README.md) for the
 dossier side of the same link.
 
 ## Shared schema

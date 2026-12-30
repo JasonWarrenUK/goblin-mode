@@ -46,7 +46,7 @@ verdict_style: <one clause>
   `slug` changed) without orphaning every link pointing at it.
 - `slug` matches the filename (`{slug}.md`). **Always a name** — invented for a
   persona with no real-world source (`bob`), or the invented name given to a persona
-  derived from a real dossier entry (`cedric`, derived from Max). See the privacy
+  derived from a real dossier entry (`cedric`, derived from a colleague). See the privacy
   section below for why an invented name is itself the anonymisation.
 - `isRealPerson`: always `false` here. A persona is a reader model, never a person.
 - `linkedProfileIds`: `[]` for an invented persona with no real source. For a persona
@@ -64,11 +64,12 @@ verdict_style: <one clause>
 `library/profiles/dossier/` is entirely gitignored except its README; this directory is
 **tracked**, and reports built from it can be read by other people. A persona
 derived from a real person carries an **invented** name, never the real one — Cedric
-is Max's persona, and that substitution is what keeps this directory safe to track:
+is a colleague's persona, and that substitution is what keeps this directory safe to track:
 
-- **The persona's name is never the real person's name.** `cedric.md`, not `max.md`.
-  Nobody reading this tracked directory can tell Cedric was modelled on anyone in
-  particular; the name itself is the anonymisation, not a number standing in for one.
+- **The persona's name is never the real person's name.** `cedric.md`, never the
+  colleague's own name, and no tracked file says whose persona it is.
+  Nobody reading this tracked directory can tell which colleague Cedric was modelled
+  on; the name itself is the anonymisation, not a number standing in for one.
 - **`quickFacts` on a persona is not automatically identical to `quickFacts` on its
   source dossier entry.** The persona's version describes the reader stance
   (`"fully fluent, no charity, forensic numbered dossiers"`); the dossier's describes
@@ -77,7 +78,7 @@ is Max's persona, and that substitution is what keeps this directory safe to tra
   write the persona's own, generalised past identifiability.
 - **`linkedProfileIds` here names an opaque `id`, never a slug or a name.** `["DOS005",
   false, ...]` carries no more information than "some dossier entry, unspecified,
-  links here" — resolving it back to Max requires reading the gitignored dossier
+  links here" — resolving it back to a person requires reading the gitignored dossier
   directory and finding whichever file's `id` matches, which only works on the
   machine that has that directory. The dossier side (gitignored, so safe to be
   specific) can say `"derived persona: fully fluent, no charity, blocks by
