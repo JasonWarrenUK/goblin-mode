@@ -84,7 +84,7 @@ The full pre-ship checklist is in [workflows-and-checklists.md](workflows-and-ch
 For non-trivial styling changes:
 1. **Analyse** - Understand the current implementation
 2. **Plan** - Outline proposed changes in logical order
-3. **Confirm** - Get user approval before execution
+3. **Check** - Ask first only for the cases listed under Permission and Confirmation
 4. **Execute** - Apply changes methodically
 
 ### 3. Consistency Over Cleverness
@@ -94,11 +94,7 @@ For non-trivial styling changes:
 - Keep component styles predictable
 
 ### 4. Hierarchy and Order
-When fixing multiple issues:
-1. Fix parent containers before children
-2. Address layout structure before fine-tuning
-3. Edit CSS files before component files when possible
-4. Work through child components before parent components
+When fixing multiple issues, look for the cause in the parent before patching its children, and settle layout before fine-tuning. Otherwise use whatever order suits the problem.
 
 ---
 

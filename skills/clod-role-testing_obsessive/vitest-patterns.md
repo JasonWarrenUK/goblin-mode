@@ -174,19 +174,22 @@ it('should call API with correct parameters', async () => {
 ```
 
 ### Mocking Modules
+
+`#lib` is SvelteKit 3's alias. A SvelteKit 2 project uses `$lib/api`, with no extension.
+
 ```typescript
 import { vi } from 'vitest';
 
 // Mock entire module
-vi.mock('$lib/api', () => ({
+vi.mock('#lib/api.ts', () => ({
   fetchUsers: vi.fn().mockResolvedValue([
     { id: '1', name: 'Alice' }
   ])
 }));
 
 // Or mock specific exports
-vi.mock('$lib/utils', async () => {
-  const actual = await vi.importActual('$lib/utils');
+vi.mock('#lib/utils.ts', async () => {
+  const actual = await vi.importActual('#lib/utils.ts');
   return {
     ...actual,
     generateId: vi.fn(() => 'test-id')
@@ -213,7 +216,7 @@ const mockSupabase = {
   })
 };
 
-vi.mock('$lib/supabaseClient', () => ({
+vi.mock('#lib/supabaseClient.ts', () => ({
   supabase: mockSupabase
 }));
 ```
@@ -224,7 +227,7 @@ import { vi } from 'vitest';
 import { writable } from 'svelte/store';
 
 // Mock store module
-vi.mock('$lib/stores/user', () => ({
+vi.mock('#lib/stores/user.ts', () => ({
   userStore: writable({ id: '1', name: 'Test User' })
 }));
 

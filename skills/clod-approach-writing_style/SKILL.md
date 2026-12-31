@@ -77,6 +77,16 @@ Jason's writing has a particular character. Before applying any rule, internalis
 
 22. **No significance inflation.** "Pivotal", "landmark", "a turning point", "paved the way": ordinary work dressed as a moment. Say what changed.
 
+## Email and Short Messages
+
+Email is a different register from published prose, and clipped drafts read as cold.
+
+- Greet someone: "Hi [name]," or "Hi all,". Never a bare "Hi,".
+- Sign off "Cheers," and the first name, or "J" on a short friendly reply. Use the full name for strangers and institutions only.
+- Warmth is right here: a brief apology, an exclamation mark, fitting in with the other person's schedule.
+- Semicolons are fine, even in two-line emails.
+- Hold the rules above for anything published. In email, sounding like Jason wins.
+
 ## Collaborative Workflow
 
 Jason's instruction for extended copy tasks: "this should involve lots of checking in with me; we're emulating my voice, so you need to check what that means. Page by page, paragraph by paragraph, string by string if necessary."

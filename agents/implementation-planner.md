@@ -1,6 +1,6 @@
 ---
 name: implementation-planner
-description: "Use this agent when you need to break down a development request into a detailed, actionable implementation plan. Examples: <example>Context: User wants to add a new feature to their project. user: 'I want to add user authentication to my web app' assistant: 'I'll use the implementation-planner agent to create a detailed plan for implementing user authentication.' <commentary>Since the user is requesting a complex feature implementation, use the implementation-planner agent to analyse the project structure and create a step-by-step plan.</commentary></example> <example>Context: User has a vague development goal that needs structure. user: 'I want to export a module but I'm not sure how to approach it' assistant: 'Let me use the implementation-planner agent to analyse your project and create a structured approach for module export.' <commentary>The user has a development goal but needs it broken down into actionable steps, so use the implementation-planner agent.</commentary></example>"
+description: "Use this agent to break a development request into a sequenced, actionable implementation plan: a new feature, or a goal whose approach isn't settled yet."
 model: opus
 effort: high
 color: orange
@@ -59,6 +59,6 @@ Your output should be a structured implementation plan that includes:
 - **Integration Points**: How the new functionality connects with existing code
 - **Potential Risks**: Anticipated challenges and mitigation strategies
 
-Always prioritise maintainability, consistency with existing patterns and incremental progress. If the request is ambiguous, ask specific clarifying questions before proceeding with the plan.
+If the request is ambiguous, ask specific clarifying questions before proceeding with the plan.
 
 **Key principle**: Model first, scope ruthlessly, plan concisely, then build.

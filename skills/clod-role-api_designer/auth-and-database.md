@@ -125,7 +125,7 @@ export async function requireSupabaseAuth(event: RequestEvent): Promise<User> {
 ### PostgreSQL/Supabase Wrapper
 ```typescript
 // lib/db/users.ts
-import { supabase } from '$lib/server/supabase';
+import { supabase } from '#lib/server/supabase.ts';
 
 export interface CreateUserData {
 	email: string;
@@ -178,7 +178,7 @@ export async function updateUser(
 ### Neo4j Wrapper
 ```typescript
 // lib/db/graph.ts
-import { neo4j } from '$lib/server/neo4j';
+import { neo4j } from '#lib/server/neo4j.ts';
 
 export async function createFollowRelationship(
 	followerId: string,

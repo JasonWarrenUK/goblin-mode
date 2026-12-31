@@ -23,10 +23,18 @@ disallowed-tools: ["Bash(git push --tags:*)"] # publishes every stray local tag;
 
 A release is a commit on `main`; nothing else gets a tag. No tagging at PR creation (the version would point at unreviewed commits, race other open PRs and burn numbers on branches that may never merge), no tagging mid-branch, no plain-semver tags on `staging` (two branches sharing one version sequence means the same number can point at different commits).
 
-From an **up-to-date main checkout** (`git checkout main && git pull` first if there's any doubt; tagging from a feature branch or stale main tags the wrong commit):
+Tag from a **temporary worktree on `origin/main`**, removed afterwards. Never switch or pull the main checkout for this: another session may be working in it. Tagging from a feature branch or a stale main tags the wrong commit. Run it as one command, since shell variables don't survive between calls:
 
 ```bash
-TAG="$("$HOME"/.claude/library/scripts/safe-version-next.sh)" && git tag "$TAG" && git push origin "$TAG"
+LANDING="$(mktemp -d)/tag"
+git fetch origin main --tags \
+  && git worktree add --detach "$LANDING" origin/main \
+  && ( cd "$LANDING" \
+       && TAG="$("$HOME"/.claude/library/scripts/safe-version-next.sh)" \
+       && git tag "$TAG" && git push origin "$TAG" )
+RESULT=$?
+git worktree remove "$LANDING"
+( exit $RESULT )
 ```
 
 Push the single tag, never `git push --tags`; that publishes every local tag you've ever made, strays included.
@@ -49,4 +57,4 @@ Phrase it as a statement about the future merge:
 
 On a **stacked child branch** (its PR's base is another branch, not main), the next tag counts the unmerged parent layers' commits too: report the pending bump as belonging to the stack as a whole ("this stack will tag..."), never to this layer alone.
 
-Nothing mid-branch ever creates a tag. The tag happens once, on main, after the merge (`pr-land` runs this exact sequence as its Step 3).
+Nothing mid-branch ever creates a tag. The tag happens once, on main, after the merge (`pr-land` Step 3 tags from its own landing worktree, and leaves tagging to CI on a repo whose CI tags).

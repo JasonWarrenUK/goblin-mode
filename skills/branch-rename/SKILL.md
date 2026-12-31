@@ -20,7 +20,7 @@ argument-hint: "[desired name (optional; omit and a name is suggested from the b
 2. **`$desired-name` given**: treat it as the target: check it against convention (Step 3's format rules), flag any mismatch, then proceed to Step 5 with it.
 3. **No argument**: derive the right name yourself from what the branch actually contains:
    - Format: `<prefix>/<short-description>`, all lowercase, hyphens, imperative mood (`add-feature`, never `adds-feature` or `adding-feature`)
-   - Prefix from the canonical set: `feat`, `fix`, `enhance`, `refactor`, `test`, `docs`, `config`, `chore`, `ci`, `deps`, `hotfix`, `spike`, `agents`, chosen from the dominant nature of the commits, not the first commit
+   - Prefix from the canonical set: `feat`, `fix`, `enhance`, `refactor`, `types`, `perf`, `styles`, `layout`, `test`, `docs`, `config`, `chore`, `ci`, `deps`, `hotfix`, `spike`, `agents`, chosen from the dominant nature of the commits, not the first commit
    - Description from the work's effect, not its file list
 4. If the current name already satisfies convention **and** accurately describes the work, say so and stop; no rename for renaming's sake.
 5. Otherwise present the suggested (or user-supplied) name against the current one, with one line of reasoning, and **await approval**. On approval:

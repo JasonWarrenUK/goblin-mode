@@ -38,7 +38,7 @@ One addition the diff alone can't show: for every changed export, function signa
 From the Step 0 facts, briefly:
 
 - Conventional-commit compliance, atomicity, no WIP/fixup/junk commits
-- Branch name: `<prefix>/<short-description>`, prefix from the canonical set (matches CLAUDE.md §8.6): `feat`, `fix`, `enhance`, `refactor`, `test`, `docs`, `config`, `chore`, `ci`, `deps`, `hotfix`, `spike`, `agents`; breaking-change branches use `<prefix>/breaking-<description>`
+- Branch name: `<prefix>/<short-description>`, prefix from the canonical set (matches CLAUDE.md §8.6): `feat`, `fix`, `enhance`, `refactor`, `types`, `perf`, `styles`, `layout`, `test`, `docs`, `config`, `chore`, `ci`, `deps`, `hotfix`, `spike`, `agents`; breaking-change branches use `<prefix>/breaking-<description>`
 
 ## Step 4: Breaking changes
 

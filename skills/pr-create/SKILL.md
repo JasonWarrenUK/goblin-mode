@@ -38,7 +38,7 @@ One skill, two axes.
     <rules>
         <rule>The template is the single source of the body structure: do not restructure it.</rule>
         <rule>The project's PR rules (step 1b) win over this skill and the template on wording, required lines, labels and title format; they add to the template's structure and never replace it.</rule>
-        <rule>The body reaches `gh` exactly as approved plus the watermark line. Never pipe it through `sed`, `awk`, `tail` or any other filter on the way: macOS ships BSD sed, which rejects GNU forms (`sed '1{/^$/d}'` fails with "extra characters at the end of d command"), and a failed filter writes an empty body, so the PR opens with the watermark alone. That happened twice under `auto` in November 2026 (CHIRPdb #228 and #233), each repaired with `gh pr edit` before anyone read it.</rule>
+        <rule>The body reaches `gh` exactly as approved plus the watermark line. Never pipe it through `sed`, `awk`, `tail` or any other filter on the way: macOS ships BSD sed, which rejects GNU forms (`sed '1{/^$/d}'` fails with "extra characters at the end of d command"), and a failed filter writes an empty body, so the PR opens with the watermark alone.</rule>
         <rule>When the base isn't main, the Overview opens by naming the parent: "Layer on #&lt;parent-pr&gt;; review that first." The rest of the description covers this layer only.</rule>
         <rule>Title: brief, descriptive, title case, understandable to non-devs.</rule>
         <rule>Summary: a non-technical, absurd metaphor.</rule>

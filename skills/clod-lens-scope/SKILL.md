@@ -153,8 +153,8 @@ of usage. Ship with happy path + one critical error case.
 ## The Think-Then-Ship Balance
 
 This skill does NOT mean:
-- Skip modelling (domain-modeller is still essential)
-- Ignore ethics (ethics-reviewer is still a constraint)
+- Skip modelling (clod-role-domain_modeller is still essential)
+- Ignore ethics (design-reviewer's ethics check is still a constraint)
 - Write sloppy code (quality per line stays high)
 - Never plan (planning is good; over-planning is the enemy)
 

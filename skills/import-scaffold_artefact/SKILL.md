@@ -1,6 +1,6 @@
 ---
 name: "Import: Scaffold from Artefact"
-description: "Convert an exported Claude artefact (HTML or JSX) into a working Svelte 5 / SvelteKit 2 project"
+description: "Convert an exported Claude artefact (HTML or JSX) into a working Svelte 5 / SvelteKit 3 project"
 when_to_use: "When a design or prototype exported from an Artifact (HTML or React/JSX) needs turning into a real, runnable project scaffold."
 model: sonnet
 effort: high
@@ -15,7 +15,7 @@ argument-hint: '[artefact path (.html/.jsx, optional)] ["react" to opt into Reac
 
 Take a single-file artefact exported from Claude Chat or Cowork (an interactive HTML page or a JSX component) and grow it into a real, runnable project in Jason's default stack. Understand the artefact, interview for the decisions only a human can make, then port it: scaffold a project, translate the artefact into components or routes, and rewire its styling onto the project theme. A **full-project tail** (tests, git, docs, deploy) follows and is skippable.
 
-Default target is **Svelte 5 (runes) / SvelteKit 2**. A JSX artefact becomes Svelte 5 components; an HTML artefact becomes a SvelteKit route. React/Next.js is an explicit opt-in. Nothing is scaffolded until the project config is approved.
+Default target is **Svelte 5 (runes) / SvelteKit 3**. A JSX artefact becomes Svelte 5 components; an HTML artefact becomes a SvelteKit route. React/Next.js is an explicit opt-in. Nothing is scaffolded until the project config is approved.
 
 **Announce at start:** "I'm using the Scaffold-from-Artefact skill. I'll read `{file}` first, then ask a few quick questions before building anything."
 
@@ -67,7 +67,7 @@ Skip any question the arguments or the Step 2 inventory already answers (don't a
 **Decisions to capture:**
 
 - **Project name.**
-- **Target stack:** default Svelte 5 / SvelteKit 2; React/Next.js only on explicit opt-in. Recommend based on the detected artefact type.
+- **Target stack:** default Svelte 5 / SvelteKit 3; React/Next.js only on explicit opt-in. Recommend based on the detected artefact type.
 - **Backend/database needed?** Informs SvelteKit server routes (`+page.server.ts`) vs a static site. If yes, which paradigm per Jason's stack: PostgreSQL/Supabase (relational), Neo4j (graph), MongoDB (object), or none.
 - **Auth needed?**
 - **Deployment target:** Vercel / Deno Deploy / GitHub Pages. Recommend one based on whether a server is needed (GitHub Pages only suits a fully static build).
@@ -79,7 +79,7 @@ For closed choices (deployment target, stack, backend paradigm), use the `AskUse
 
 ```text
 Project: {name}
-Stack: Svelte 5 / SvelteKit 2
+Stack: Svelte 5 / SvelteKit 3
 Backend: none (static)
 Auth: none
 Deploy: Vercel
@@ -108,7 +108,7 @@ State the artefact→stack mapping from the approved config:
 
 Choose the scaffold from the artefact type and approved stack:
 
-- **HTML → SvelteKit 2:** `bun create svelte@latest {name}` (Skeleton project, TypeScript, add Vitest when the tail includes tests). Verify the current scaffold command via context7/docs rather than guessing; `sv create` has superseded `create svelte` in some tooling versions.
+- **HTML → SvelteKit 3:** `bunx sv@latest create {name} --template minimal --types ts --no-add-ons --install bun`; keep `@latest`, since a cached `sv` sets up SvelteKit 2. Swap `--no-add-ons` for `--add vitest="usages:unit,component"` when the tail includes tests. SvelteKit 3 takes its configuration in `vite.config.ts` and no longer reads `svelte.config.js`. It also removed `$lib`: import from `#lib` with the file extension (`#lib/types.ts`). Check the current flags in the docs before running.
 - **JSX (few components, no routing) → plain Svelte + Vite:** `bun create vite@latest {name} --template svelte-ts`.
 - **React opt-in:** `bun create vite@latest {name} --template react-ts`, or `bunx create-next-app@latest` if the artefact implies routing/SSR.
 
@@ -250,7 +250,7 @@ Summarise: artefact source path; approved config (stack, backend, auth, deploy);
 | Locate | Resolve an existing absolute path; scan `~/Downloads`/`~/Desktop`/cwd before asking |
 | Understand | Full inventory (state, deps, colours, backend signals) before the interview |
 | Interview | 2-4 questions per round; closed choices via `AskUserQuestion`; propose config, get approval before building |
-| Target | Svelte 5 / SvelteKit 2 by default; React/Next only on explicit opt-in |
+| Target | Svelte 5 / SvelteKit 3 by default; React/Next only on explicit opt-in |
 | JSX → | Svelte 5 components (`$state`/`$effect`/`$derived`/`$props`) |
 | HTML → | SvelteKit route (`+page.svelte` / `+page.ts`) |
 | Package mgr | bun (tiebreak: bun > deno > npm/pnpm) |
@@ -273,7 +273,7 @@ Summarise: artefact source path; approved config (stack, backend, auth, deploy);
 - **Spaces instead of tabs, or sed/awk edits.** Tabs only; Edit tool only.
 - **Running tail parts the user didn't choose.** The interview decides the tail; don't add scope back in.
 - **Inventing a README format.** Use `readme-root.md`; use `ADR.md` for the ADR.
-- **Guessing the scaffold command.** Verify the current `create svelte`/`sv create` invocation against docs before running.
+- **Guessing the scaffold command.** Verify the current `sv create` invocation against docs before running.
 
 ## Red Flags
 
@@ -293,7 +293,7 @@ Summarise: artefact source path; approved config (stack, backend, auth, deploy);
 - Understand the artefact fully before asking a single interview question.
 - Ask in small rounds; end each round offering to write up the config.
 - Announce the artefact-to-stack translation before writing code.
-- Default to Svelte 5 / SvelteKit 2; treat React/Next as an explicit opt-in.
+- Default to Svelte 5 / SvelteKit 3; treat React/Next as an explicit opt-in.
 - Declare data shapes once as interfaces and import them.
 - Route all component colours through semantic aliases; read the reference doc.
 - Verify with `bun run dev` and live interaction before the tail.
