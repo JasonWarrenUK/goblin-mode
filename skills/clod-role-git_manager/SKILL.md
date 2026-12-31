@@ -31,7 +31,7 @@ Use this skill when:
 
 ### Standard Prefixes
 
-CLAUDE.md 8.6 is authoritative: `feat/`, `fix/`, `enhance/`, `refactor/`, `test/`, `docs/`, `config/`, `chore/`, `ci/`, `deps/`, `hotfix/`, `spike/`, `agents/`. All lowercase, hyphens between words, imperative mood.
+CLAUDE.md 8.6 is authoritative: `feat/`, `fix/`, `enhance/`, `refactor/`, `types/`, `perf/`, `styles/`, `layout/`, `test/`, `docs/`, `config/`, `chore/`, `ci/`, `deps/`, `hotfix/`, `spike/`, `agents/`. All lowercase, hyphens between words, imperative mood.
 
 ### Naming Conventions
 
@@ -113,9 +113,9 @@ When creating a new branch, ask these questions in order:
 8. **Is it LAYOUT changes (positioning, grid, responsive)?** → `layout/`
 9. **Is it DOCUMENTATION?** → `docs/`
 10. **Is it TESTING?** → `test/`
-11. **Is it dependency/config/build?** → `deps/`, `config/`, `build/`, `agents/`
-12. **Is it CI/CD related?** → `ci/` or `deploy/`
-13. **Is it research/experimental?** → `spike/` or `experiment/`
+11. **Is it dependency/config/build?** → `deps/`, `config/`, `agents/`
+12. **Is it CI/CD related?** → `ci/`
+13. **Is it research/experimental?** → `spike/`
 14. **Is it just maintenance/cleanup?** → `chore/`
 15. **Still unsure?** → Use the PRIMARY purpose of the branch
 

@@ -209,7 +209,7 @@ Format: `⚠️ Breaking change: consider feat!: or BREAKING CHANGE: footer`
 
 `<prefix>/<short-description>`: all lowercase, hyphens between words, imperative mood
 
-**Prefixes:** `feat/`, `fix/`, `enhance/`, `refactor/`, `test/`, `docs/`, `config/`, `chore/`, `ci/`, `deps/`, `hotfix/`, `spike/`, `agents/`
+**Prefixes:** `feat/`, `fix/`, `enhance/`, `refactor/`, `types/`, `perf/`, `styles/`, `layout/`, `test/`, `docs/`, `config/`, `chore/`, `ci/`, `deps/`, `hotfix/`, `spike/`, `agents/`
 
 Branches represent minimal tangible improvements. When in doubt, go smaller.
 
