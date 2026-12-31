@@ -42,7 +42,7 @@ Use this skill when:
 - `$props` - Component props
 - `$bindable` - Two-way bindable props
 
-**Key principle**: Reactivity is explicit, not implicit. Works in `.js`, `.ts`, and `.svelte` files.
+**Key principle**: Reactivity is explicit, not implicit. Works in `.svelte`, `.svelte.js` and `.svelte.ts` files.
 
 ## Reactive State with $state
 

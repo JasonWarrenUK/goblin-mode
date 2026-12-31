@@ -49,4 +49,4 @@ Phrase it as a statement about the future merge:
 
 On a **stacked child branch** (its PR's base is another branch, not main), the next tag counts the unmerged parent layers' commits too: report the pending bump as belonging to the stack as a whole ("this stack will tag..."), never to this layer alone.
 
-Nothing mid-branch ever creates a tag. The tag happens once, on main, after the merge (`pr-land` runs this exact sequence as its Step 3).
+Nothing mid-branch ever creates a tag. The tag happens once, on main, after the merge (`pr-land` Step 3 tags from its own landing worktree, and leaves tagging to CI on a repo whose CI tags).
