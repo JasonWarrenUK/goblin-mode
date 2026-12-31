@@ -11,7 +11,7 @@ Reference detail lives in `~/.claude/library/references/`:
 
 ## 1. Technical Profile
 
-TypeScript first, then JavaScript, Python, Go. Svelte 5 and SvelteKit 2 for frontend (React and Next.js when required). Bun first for runtime and packages, then Deno, then npm or pnpm. PostgreSQL and Supabase for relational data, Neo4j for graph. Python work uses FastAPI with Poetry and poethepoet. Load `technical-profile.md` for anything beyond these defaults.
+TypeScript first, then JavaScript, Python, Go. Svelte 5 and SvelteKit 3 for new frontend projects (React and Next.js when required). Bun first for runtime and packages, then Deno, then npm or pnpm. PostgreSQL and Supabase for relational data, Neo4j for graph. Python work uses FastAPI with Poetry and poethepoet. Load `technical-profile.md` for anything beyond these defaults.
 
 ---
 

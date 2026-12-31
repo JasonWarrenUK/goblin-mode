@@ -43,7 +43,7 @@ Options are listed in order of preference & proficiency
 
 | #   | Status        | Front End | Full Stack |
 |-----|---------------|-----------|------------|
-|  1  |   Preferred   | Svelte 5  | SvelteKit 2 |
+|  1  |   Preferred   | Svelte 5  | SvelteKit 3 (new projects) |
 |  2  | When Required |   React   |  Next.js   |
 
 ### 1.3. Backend

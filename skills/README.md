@@ -32,7 +32,7 @@ User-invocable slash commands (`disable-model-invocation: true`).
 | `/branch-stack` | ᛊ sonnet | Read, link, extend, sync and tidy a GitHub stack without opening or landing a PR: status, link an ex… |
 | `/branch-worktree` | ᛊ sonnet | Move this session into a new worktree on a given branch (existing, or new from a base), move into a… |
 | `/do-stud` | ᛊ sonnet | Plan a non-trivial feature by interviewing to resolve unknowns, then studding every function as a ru… |
-| `/import-scaffold_artefact` | ᛊ sonnet | Convert an exported Claude artefact (HTML or JSX) into a working Svelte 5 / SvelteKit 2 project |
+| `/import-scaffold_artefact` | ᛊ sonnet | Convert an exported Claude artefact (HTML or JSX) into a working Svelte 5 / SvelteKit 3 project |
 | `/next-task-ship` | ᚠ fable | Autonomously run the full delivery loop for the next roadbook waypoint: suggest, worktree, implement… |
 | `/pr-handle_review` | ᛟ opus | Work through a PR's change requests: verify each independently, fix what holds up, reply to every th… |
 | `/pr-land` | ᛟ opus | Land an approved PR, or several in one run: merge to main, delete the branch, tag the version, sync… |
