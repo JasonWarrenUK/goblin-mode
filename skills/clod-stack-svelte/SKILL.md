@@ -186,13 +186,18 @@ export function createCounter(initial = 0) {
 ### Basic Effects
 ```svelte
 <script>
-	let count = $state(0);
+	let size = $state(50);
+	let canvas;
 	
 	$effect(() => {
-		// Runs on mount and whenever count changes
-		document.title = `Count: ${count}`;
+		// Runs on mount and whenever size changes
+		const context = canvas.getContext('2d');
+		context.clearRect(0, 0, canvas.width, canvas.height);
+		context.fillRect(0, 0, size, size);
 	});
 </script>
+
+<canvas bind:this={canvas} width="100" height="100"></canvas>
 ```
 
 **When $effect runs**:

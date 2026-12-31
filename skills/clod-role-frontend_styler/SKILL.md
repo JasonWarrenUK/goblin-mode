@@ -94,11 +94,7 @@ For non-trivial styling changes:
 - Keep component styles predictable
 
 ### 4. Hierarchy and Order
-When fixing multiple issues:
-1. Fix parent containers before children
-2. Address layout structure before fine-tuning
-3. Edit CSS files before component files when possible
-4. Work through child components before parent components
+When fixing multiple issues, look for the cause in the parent before patching its children, and settle layout before fine-tuning. Otherwise use whatever order suits the problem.
 
 ---
 

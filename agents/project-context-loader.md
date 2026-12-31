@@ -32,8 +32,8 @@ When invoked for a project, you will:
    - **Frontend patterns**: Component structure, state management, routing
    - **Integration patterns**: How systems connect (if polyglot)
 
-4. **Recent Activity** (Last 2-4 Weeks):
-   - Scan `git log --oneline --since="2 weeks ago"` for recent commit themes
+4. **Recent Activity** (Last 20 Commits):
+   - Scan `git log -20 --date=short --format='%h %ad %s'` for recent commit themes, and say how old they are
    - Identify active branches (`git branch -a`)
    - Current branch and uncommitted changes (`git status`)
    - Recent features added, bugs fixed, refactoring done
@@ -85,7 +85,7 @@ When invoked for a project, you will:
 - **Key Patterns**: [Auth approach, validation, etc.]
 
 ## Recent Activity
-[Last 2-4 weeks of commit themes]
+[Themes from the last 20 commits, with their date range]
 - feat: [recent features]
 - fix: [recent bugs fixed]
 - refactor: [recent restructuring]
