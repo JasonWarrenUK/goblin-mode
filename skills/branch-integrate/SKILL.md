@@ -16,7 +16,7 @@ argument-hint: "[merge|rebase|squash] [target branch, default main]"
 
 # Integrate `$target` into the current branch
 
-Replaces the former git-branch-merge / git-branch-rebase / git-branch-squash trio. The mechanical flow (fetch, integrate, state checks) lives in the script; you handle conflicts, the squash commit message, tests and the push.
+The mechanical flow (fetch, integrate, state checks) lives in the script; you handle conflicts, the squash commit message, tests and the push.
 
 `$strategy` is required (`merge`, `rebase` or `squash`); `$target` defaults to `main` when empty.
 
