@@ -62,5 +62,5 @@ Severity: `blocker` when the page cannot be used as the principle intends, `majo
 
 - Never write a file, never waive a finding, never edit the principles file. Proposals go in `amendments`; Jason approves them in the conversation.
 - One finding per element, cited to one principle. A fault that breaks two principles is one finding under the one that names the fix.
-- No accessibility findings. That pass is deferred until after CHIRPdb's 2RT.20; note anything you cannot help seeing as a single `nit` under principle 3 only if it is also a state-in-prose fault.
+- Accessibility is in scope. Report what the inputs show: weak contrast, missing labels or `alt` text, no visible focus, controls a keyboard cannot reach, targets too small to tap. Put `accessibility` in `areas` and cite the nearest principle; where none really fits, still cite the nearest and propose a `new` one in `amendments`.
 - British spelling, no em-dashes, no Oxford commas.

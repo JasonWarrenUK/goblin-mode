@@ -13,7 +13,7 @@ allowed-tools: ["Read", "Glob", "Grep", "AskUserQuestion"]
 
 Shared ground for `web-review`, `web-design`, `web-walkthrough` and `web-check`. The eleven principles live in `principles.md` beside this file; the artefact library in `library/`; the scope template at `~/.claude/library/templates/web-scope.md`; the deterministic halves under `~/.claude/library/scripts/web/`. `artefact-conventions` and `asset-conventions` still govern where artefacts and captures go; this skill adds what is specific to designing an interface and never repeats them.
 
-Accessibility is out of scope until after CHIRPdb's 2RT.20. The `accessibility` area in the logger is a place to record a thing noticed, not a pass.
+Accessibility is in scope for every project. Record what you notice under the `accessibility` area; the `web-principles` agent reports it as findings.
 
 ## How every task starts
 
