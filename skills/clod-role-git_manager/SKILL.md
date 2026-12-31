@@ -256,16 +256,9 @@ git commit -m "feat(auth): add form validation"
 git commit -m "feat(auth): connect to API"
 git commit -m "test(auth): add login tests"
 
-# Before pushing: Consider squashing if appropriate
-git rebase -i HEAD~4  # Interactive squash if needed
-
 # Push clean history
 git push origin feat/add-user-authentication
 ```
-
-## GitHub Operations
-
-A `github` MCP server (`@modelcontextprotocol/server-github`, user-scoped) is available for GitHub operations (PRs, issues, repo metadata) as an alternative to shelling out to `gh`. Prefer the MCP tools when working with GitHub-hosted repos and structured data is useful (e.g. parsing PR review comments); `gh` remains fine for quick one-off CLI calls. Note: the server needs `GITHUB_PERSONAL_ACCESS_TOKEN` set to do anything beyond unauthenticated public reads.
 
 ## Additional resources
 
