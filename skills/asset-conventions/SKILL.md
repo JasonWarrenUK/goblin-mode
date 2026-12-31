@@ -58,7 +58,7 @@ Check in this order and say which matched:
 
 | Signal | Type | Capture base |
 |---|---|---|
-| `svelte.config.js` | SvelteKit | dev server (`bun run dev`, read the port from the output) or deployed URL from `package.json` `homepage` / README |
+| `@sveltejs/kit` in `package.json` | SvelteKit | dev server (`bun run dev`, read the port from the output) or deployed URL from `package.json` `homepage` / README |
 | `next.config.*` | Next | same |
 | a directory of `.html` files with no build step | static site | `shot-scraper` on the file paths directly |
 | single `.html` / `.jsx` artefact | React/HTML artefact | file path; for JSX, `import-scaffold_artefact` first |

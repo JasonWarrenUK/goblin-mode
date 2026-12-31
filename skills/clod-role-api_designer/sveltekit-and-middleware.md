@@ -33,8 +33,8 @@ export const GET: RequestHandler = async ({ url }) => {
 ```typescript
 // src/routes/api/users/+server.ts
 import { json } from '@sveltejs/kit';
-import { CreateUserSchema } from '$lib/schemas';
-import { handleApiError } from '$lib/server/errors';
+import { CreateUserSchema } from '#lib/schemas.ts';
+import { handleApiError } from '#lib/server/errors.ts';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ request }) => {
@@ -140,7 +140,7 @@ export const GET: RequestHandler = async (event) => {
 ```typescript
 // lib/server/middleware/validate.ts
 import { type z } from 'zod';
-import { handleApiError } from '$lib/server/errors';
+import { handleApiError } from '#lib/server/errors.ts';
 
 export async function validateRequest<T extends z.ZodType>(
 	request: Request,

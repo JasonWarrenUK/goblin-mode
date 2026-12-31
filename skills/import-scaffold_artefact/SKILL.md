@@ -108,7 +108,7 @@ State the artefact→stack mapping from the approved config:
 
 Choose the scaffold from the artefact type and approved stack:
 
-- **HTML → SvelteKit 3:** `bunx sv@latest create {name} --template minimal --types ts --no-add-ons --install bun`; keep `@latest`, since a cached `sv` sets up SvelteKit 2. Swap `--no-add-ons` for `--add vitest="usages:unit,component"` when the tail includes tests. SvelteKit 3 takes its configuration in `vite.config.ts` and no longer reads `svelte.config.js`. Check the current flags in the docs before running.
+- **HTML → SvelteKit 3:** `bunx sv@latest create {name} --template minimal --types ts --no-add-ons --install bun`; keep `@latest`, since a cached `sv` sets up SvelteKit 2. Swap `--no-add-ons` for `--add vitest="usages:unit,component"` when the tail includes tests. SvelteKit 3 takes its configuration in `vite.config.ts` and no longer reads `svelte.config.js`. It also removed `$lib`: import from `#lib` with the file extension (`#lib/types.ts`). Check the current flags in the docs before running.
 - **JSX (few components, no routing) → plain Svelte + Vite:** `bun create vite@latest {name} --template svelte-ts`.
 - **React opt-in:** `bun create vite@latest {name} --template react-ts`, or `bunx create-next-app@latest` if the artefact implies routing/SSR.
 

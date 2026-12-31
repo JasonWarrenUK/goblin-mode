@@ -75,7 +75,7 @@ export async function load({ params, fetch }) {
 ### +page.server.js Server Load
 ```javascript
 // src/routes/dashboard/+page.server.js
-import { db } from '$lib/server/database';
+import { db } from '#lib/server/database.js';
 
 export async function load({ locals }) {
 	const user = locals.user;

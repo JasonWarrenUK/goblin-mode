@@ -42,7 +42,7 @@ export interface UserV2 {
 ### Shared Business Logic
 ```typescript
 // lib/services/users.ts
-import type { UserV1, UserV2 } from '$lib/types/api';
+import type { UserV1, UserV2 } from '#lib/types/api.ts';
 
 export async function getUserById(id: string): Promise<User> {
 	// Single source of truth
@@ -71,7 +71,7 @@ export function toUserV2(user: User): UserV2 {
 ### Version-Specific Endpoints
 ```typescript
 // src/routes/api/v1/users/[id]/+server.ts
-import { toUserV1 } from '$lib/services/users';
+import { toUserV1 } from '#lib/services/users.ts';
 
 export const GET: RequestHandler = async ({ params }) => {
 	const user = await getUserById(params.id);
@@ -82,7 +82,7 @@ export const GET: RequestHandler = async ({ params }) => {
 };
 
 // src/routes/api/v2/users/[id]/+server.ts
-import { toUserV2 } from '$lib/services/users';
+import { toUserV2 } from '#lib/services/users.ts';
 
 export const GET: RequestHandler = async ({ params }) => {
 	const user = await getUserById(params.id);
@@ -166,7 +166,7 @@ export class ApiClient {
 ```typescript
 // lib/api/users.ts
 import { ApiClient } from './client';
-import type { CreateUserRequest, User, UpdateUserRequest } from '$lib/types/api';
+import type { CreateUserRequest, User, UpdateUserRequest } from '#lib/types/api.ts';
 
 export class UsersApi {
 	constructor(private client: ApiClient) {}
@@ -206,7 +206,7 @@ export const api = {
 
 ### Usage (Fully Typed!)
 ```typescript
-import { api } from '$lib/api';
+import { api } from '#lib/api/users.ts';
 
 // TypeScript knows CreateUserRequest shape
 const user = await api.users.create({

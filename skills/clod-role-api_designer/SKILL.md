@@ -16,7 +16,7 @@ allowed-tools:
 
 # TypeScript API design
 
-House decisions for TypeScript APIs. Examples and fuller patterns are in the supporting files.
+House decisions for TypeScript APIs. Examples and fuller patterns are in the supporting files. They import from `#lib`, SvelteKit 3's alias; a SvelteKit 2 project uses `$lib`, with no extension.
 
 ## Response envelope
 

@@ -60,6 +60,7 @@ Use `$effect.pre` when the work has to happen before the DOM updates, such as re
 
 - Fetch page data in load functions.
 - Forms use form actions with progressive enhancement.
+- SvelteKit 3 removed `$lib`. Import from `#lib` with the file extension (`#lib/server/database.ts`); without it the build passes and `bun run check` fails. A SvelteKit 2 project keeps `$lib`.
 
 ## Additional resources
 
