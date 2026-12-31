@@ -84,7 +84,7 @@ The full pre-ship checklist is in [workflows-and-checklists.md](workflows-and-ch
 For non-trivial styling changes:
 1. **Analyse** - Understand the current implementation
 2. **Plan** - Outline proposed changes in logical order
-3. **Confirm** - Get user approval before execution
+3. **Check** - Ask first only for the cases listed under Permission and Confirmation
 4. **Execute** - Apply changes methodically
 
 ### 3. Consistency Over Cleverness
